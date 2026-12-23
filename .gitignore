@@ -18,6 +18,7 @@ results/
 imgs/*.pdf
 data/*.jpg
 data/*.png
+data/jobs/
 hific_dev/
 *.slurm
 *.tex
