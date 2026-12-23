@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RECAP — Reconstruction and Enhancement through Compressed AI Processing</title>
+  <link rel="icon" type="image/svg+xml" href="/static/recap_logo.svg" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#9B2F00',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#C2410C',
+            'on-primary-container': '#FFFFFF',
+            'primary-soft': '#FFEDE8',
+            'on-primary-soft': '#832600',
+            'secondary': '#3E6A00',
+            'on-secondary': '#FFFFFF',
+            'secondary-container': '#E2F4CC',
+            'on-secondary-container': '#2E4F00',
+            'error': '#BA1A1A',
+            'on-error': '#FFFFFF',
+            'error-container': '#FFDAD6',
+            'on-error-container': '#93000A',
+            'surface': '#FAF9F5',
+            'on-surface': '#1B1C1A',
+            'surface-container-lowest': '#FFFFFF',
+            'surface-container-low': '#F5F4F0',
+            'surface-container': '#EFEEEA',
+            'surface-container-high': '#E9E8E4',
+            'on-surface-variant': '#5C5B57',
+            'outline': '#8B8983',
+            'outline-variant': '#E3E2DF',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '48px',
+            'page-margin': '32px',
+          },
+          fontFamily: {
+            'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Geist"', 'sans-serif'],
+            'label': ['"Geist"', 'sans-serif'],
+            'mono': ['"Geist Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '700' }],
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'surface-enter': '200ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #E3E2DF;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #C2410C;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(27, 28, 26, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #C2410C;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(27, 28, 26, 0.25);
+      cursor: pointer;
+    }
+    /* Real-time before/after comparison slider — zero side padding */
+    .compare-stage {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid #E3E2DF;
+      background: #F5F4F0;
+      user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .compare-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      display: block;
+    }
+    .compare-after-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 0 0 50%);
+    }
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #C2410C;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: #C2410C;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(27, 28, 26, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 11;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Minimal Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="w-full px-8 md:px-16 lg:px-28 xl:px-40 py-gutter-md grid grid-cols-1 md:grid-cols-3 items-center gap-gutter-md">
+        <!-- Brand (Custom SVG Logo) -->
+        <a href="#" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-fit">
+          <img src="/static/recap_logo.svg" alt="RECAP Logo" class="w-12 h-12 shrink-0 object-contain" />
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface leading-tight">RECAP</span>
+            <span class="font-label text-label-sm text-on-surface-variant leading-tight">Reconstruction and Enhancement through Compressed AI Processing</span>
+          </div>
+        </a>
+
+        <!-- Segmented Mode Switcher (Centered) -->
+        <nav aria-label="Workspace mode" class="flex items-center justify-center">
+          <div class="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-surface-container border border-outline-variant">
+            <button id="tab-compress" type="button" aria-pressed="true" class="mode-tab px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface shadow-sm transition-colors duration-state-change">
+              <span class="font-label text-label-sm">Compress</span>
+            </button>
+            <button id="tab-decompress" type="button" aria-pressed="false" class="mode-tab px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm">Decompress</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="hidden md:block" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <!-- Main Split-Studio Content (Balanced Side Padding) -->
+    <main class="flex-1 w-full px-8 md:px-16 lg:px-28 xl:px-40 py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Centered Heading -->
+      <div class="flex flex-col items-center text-center gap-gutter-xs">
+        <h1 id="workspace-heading" class="font-headline text-headline-lg text-on-surface">Image Compressor</h1>
+        <span class="font-mono text-mono-sm text-on-surface-variant">Low-Bitrate Entropy Coding &bull; GAN + CNN + 2x Super-Resolution</span>
+      </div>
+
+      <!-- Focused 12-Column Split Studio -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+        <!-- Left 7 Cols: Interactive Drop & Real-Time Swipe Comparison Stage -->
+        <div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span id="stage-badge" class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft">Compress Stage</span>
+            <div class="flex items-center gap-gutter-sm">
+              <span id="stage-formats" class="font-mono text-mono-sm text-on-surface-variant">PNG &middot; JPG &middot; WebP &middot; BMP &rarr; .hfcx</span>
+              <button id="stage-reset-btn" type="button" hidden class="font-label text-label-sm text-primary hover:underline">Choose another file</button>
+            </div>
+          </div>
+
+          <!-- Dropzone (shown before processing) -->
+          <label for="studio-file-input" id="studio-dropzone" class="flex-1 min-h-[340px] bg-surface-container-low border border-dashed border-outline rounded-lg p-gutter-xl hover:border-primary hover:bg-primary-soft transition-colors duration-state-change flex flex-col items-center justify-center text-center gap-gutter-md cursor-pointer">
+            <input id="studio-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.hfcx,.hfc" class="sr-only" />
+            <img id="stage-preview-img" src="" alt="Selected preview" hidden class="max-h-48 rounded-md border border-outline-variant object-contain" />
+            <div id="stage-icon-wrap" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary">
+              <span id="stage-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">add_photo_alternate</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs max-w-sm">
+              <span id="stage-title" class="font-headline text-headline-md text-on-surface">Drop an image here or click to browse</span>
+              <span id="stage-subtitle" class="font-body text-body-sm text-on-surface-variant">Compress at low bitrates and reconstruct crisp details with our CNN + GAN 2x Super-Resolution model.</span>
+            </div>
+          </label>
+
+          <!-- Real-Time Swipe Comparison Slider (shown after Compress or Decompress) -->
+          <div id="compare-container" hidden class="flex flex-col gap-gutter-sm">
+            <div id="compare-stage" class="compare-stage">
+              <img id="compare-before-img" src="" alt="Before image" />
+              <div id="compare-after-layer" class="compare-after-layer">
+                <img id="compare-after-img" src="" alt="After image" />
+              </div>
+              <div id="compare-divider" class="compare-divider"></div>
+              <div id="compare-handle" class="compare-handle">
+                <span class="material-symbols-outlined text-[20px]">compare_arrows</span>
+              </div>
+            </div>
+
+            <input id="compare-range" type="range" min="0" max="100" value="50" class="studio-slider w-full" aria-label="Swipe comparison slider" />
+
+            <!-- Download & Transfer Actions directly below the image -->
+            <div id="stage-actions" hidden class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <a id="download-result-btn" download class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[18px]">download</span>
+                <span id="download-result-label">Download</span>
+              </a>
+              <button id="send-to-decomp-btn" type="button" hidden class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
+                <span>Send to Decompress &rarr;</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Precision Inspector Rail -->
+        <aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-lg">
+
+          <!-- Compress Controls Panel -->
+          <div id="panel-compress" class="flex flex-col gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-on-surface">Compression Settings</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Shrink transmission size at low bitrates, then reconstruct details via AI.</p>
+            </div>
+
+            <!-- Engine Radio Cards -->
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-lg text-on-surface">Compression Engine</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-primary bg-primary-soft cursor-pointer">
+                  <div class="flex items-center gap-gutter-sm">
+                    <input type="radio" name="engine" value="sr_gan" checked class="text-primary focus:ring-primary" />
+                    <span class="font-label text-label-lg text-on-surface">Low-Bitrate + 2x SR-GAN CNN</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-primary-soft">Recommended</span>
+                </label>
+                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-outline-variant bg-surface-container-low hover:border-primary cursor-pointer transition-colors duration-state-change">
+                  <div class="flex items-center gap-gutter-sm">
+                    <input type="radio" name="engine" value="hific" class="text-primary focus:ring-primary" />
+                    <span class="font-label text-label-lg text-on-surface">HiFiC Full GAN (.pt)</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">Checkpoint</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Quality Slider + Presets -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <label for="quality-slider" class="font-label text-label-lg text-on-surface">Bitrate Regime (Q)</label>
+                <span id="quality-value" class="font-mono text-mono-lg text-primary tabular-nums">25</span>
+              </div>
+              <input id="quality-slider" type="range" min="10" max="95" value="25" class="studio-slider w-full" aria-label="Target quality" />
+              <div class="grid grid-cols-3 gap-gutter-xs">
+                <button type="button" data-quality="15" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary transition-colors duration-state-change">
+                  <span class="font-label text-label-sm">Ultra-Low (15)</span>
+                </button>
+                <button type="button" data-quality="25" aria-pressed="true" class="quality-preset py-1.5 px-2 rounded-full bg-primary-soft border border-primary text-on-primary-soft transition-colors duration-state-change">
+                  <span class="font-label text-label-sm">Low Bitrate (25)</span>
+                </button>
+                <button type="button" data-quality="45" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary transition-colors duration-state-change">
+                  <span class="font-label text-label-sm">Balanced (45)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Decompress Controls Panel -->
+          <div id="panel-decompress" hidden class="flex flex-col gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-on-surface">Decoder Settings</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Restore low-bitrate payloads into full-resolution PNGs via CNN + GAN Super-Resolution.</p>
+            </div>
+
+            <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-label text-label-lg text-on-surface">Deep Learning Decoder</span>
+                <span class="font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-2.5 py-1 rounded-full">2x SR-GAN CNN</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant">
+                Supports <span class="font-mono text-mono-sm text-on-surface">.hfcx</span>, <span class="font-mono text-mono-sm text-on-surface">.hfc</span>, and <span class="font-mono text-mono-sm text-on-surface">.webp</span> files. Recovers fine edges via PixelShuffle super-resolution.
+              </p>
+            </div>
+          </div>
+
+          <!-- Action Footer -->
+          <footer class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+            <button id="studio-action-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span id="action-btn-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">compress</span>
+              <span id="action-btn-label" class="font-label text-label-lg">Compress Image</span>
+            </button>
+
+            <p id="studio-error-status" hidden class="font-body text-body-sm text-on-error-container bg-error-container rounded-sm px-3 py-2 text-center"></p>
+          </footer>
+        </aside>
+      </section>
+
+      <!-- Full-Width Results Section -->
+      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">Results</span>
+            <h2 class="font-headline text-headline-md text-on-surface">Compression &amp; Reconstruction Summary</h2>
+          </div>
+          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container px-3.5 py-1 rounded-full tabular-nums"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Size Reduction</span>
+            <span id="metrics-flow" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate / Dimensions</span>
+            <span id="metric-col-1" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">PSNR / Ratio</span>
+            <span id="metric-col-2" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Processing Time</span>
+            <span id="metric-col-3" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Before & After Compression Results (Showcase) -->
+      <section id="examples-section" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft">
+              <span class="font-label text-label-sm uppercase tracking-wider">Showcase</span>
+            </span>
+            <h2 class="font-headline text-headline-md text-on-surface">Before &amp; After Compression Results</h2>
+          </div>
+          <span class="font-body text-body-sm text-on-surface-variant">Real size reductions from original to compressed &amp; AI-reconstructed output</span>
+        </header>
+
+        <div id="showcase-grid" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const fmtBytes = (bytes) => {
+        if (bytes == null) return '-';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      };
+
+      const tabCompress = document.getElementById('tab-compress');
+      const tabDecompress = document.getElementById('tab-decompress');
+      const workspaceHeading = document.getElementById('workspace-heading');
+      const panelCompress = document.getElementById('panel-compress');
+      const panelDecompress = document.getElementById('panel-decompress');
+      const stageBadge = document.getElementById('stage-badge');
+      const stageFormats = document.getElementById('stage-formats');
+      const stageTitle = document.getElementById('stage-title');
+      const stageIcon = document.getElementById('stage-icon');
+      const stagePreviewImg = document.getElementById('stage-preview-img');
+      const stageIconWrap = document.getElementById('stage-icon-wrap');
+      const stageResetBtn = document.getElementById('stage-reset-btn');
+      const dropzone = document.getElementById('studio-dropzone');
+      const fileInput = document.getElementById('studio-file-input');
+
+      const compareContainer = document.getElementById('compare-container');
+      const compareStage = document.getElementById('compare-stage');
+      const compareBeforeImg = document.getElementById('compare-before-img');
+      const compareAfterImg = document.getElementById('compare-after-img');
+      const compareAfterLayer = document.getElementById('compare-after-layer');
+      const compareDivider = document.getElementById('compare-divider');
+      const compareHandle = document.getElementById('compare-handle');
+      const compareRange = document.getElementById('compare-range');
+
+      const actionBtn = document.getElementById('studio-action-btn');
+      const actionBtnIcon = document.getElementById('action-btn-icon');
+      const actionBtnLabel = document.getElementById('action-btn-label');
+      const errorStatus = document.getElementById('studio-error-status');
+      const metricsBox = document.getElementById('studio-metrics-box');
+      const stageActions = document.getElementById('stage-actions');
+      const downloadBtn = document.getElementById('download-result-btn');
+      const downloadLabel = document.getElementById('download-result-label');
+      const sendToDecompBtn = document.getElementById('send-to-decomp-btn');
+
+      let currentMode = 'compress';
+      let selectedFile = null;
+      let lastCompressedJob = null;
+      let lastOriginalPreviewUrl = null;
+
+      // Real-time swipe slider logic
+      function setComparePosition(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        compareAfterLayer.style.clipPath = `inset(0 0 0 ${clamped}%)`;
+        compareDivider.style.left = `${clamped}%`;
+        compareHandle.style.left = `${clamped}%`;
+        compareRange.value = String(Math.round(clamped));
+      }
+
+      let isDragging = false;
+      function updateFromPointer(clientX) {
+        const rect = compareStage.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        setComparePosition(pct);
+      }
+
+      compareStage.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        compareStage.setPointerCapture(e.pointerId);
+        updateFromPointer(e.clientX);
+      });
+      compareStage.addEventListener('pointermove', (e) => {
+        if (isDragging) updateFromPointer(e.clientX);
+      });
+      compareStage.addEventListener('pointerup', () => { isDragging = false; });
+      compareStage.addEventListener('pointercancel', () => { isDragging = false; });
+      compareRange.addEventListener('input', () => setComparePosition(Number(compareRange.value)));
+
+      function resetStage() {
+        selectedFile = null;
+        fileInput.value = '';
+        dropzone.hidden = false;
+        compareContainer.hidden = true;
+        stageResetBtn.hidden = true;
+        stagePreviewImg.hidden = true;
+        stagePreviewImg.src = '';
+        stageIconWrap.hidden = false;
+        stageTitle.textContent = currentMode === 'compress'
+          ? 'Drop an image here or click to browse'
+          : 'Drop a compressed file (.hfcx / .hfc) here';
+        actionBtn.disabled = true;
+        metricsBox.hidden = true;
+        stageActions.hidden = true;
+        errorStatus.hidden = true;
+      }
+
+      stageResetBtn.addEventListener('click', resetStage);
+
+      function setMode(mode) {
+        currentMode = mode;
+        const isCompress = mode === 'compress';
+        tabCompress.setAttribute('aria-pressed', isCompress ? 'true' : 'false');
+        tabDecompress.setAttribute('aria-pressed', !isCompress ? 'true' : 'false');
+
+        tabCompress.classList.toggle('bg-surface-container-lowest', isCompress);
+        tabCompress.classList.toggle('text-on-surface', isCompress);
+        tabCompress.classList.toggle('shadow-sm', isCompress);
+        tabCompress.classList.toggle('text-on-surface-variant', !isCompress);
+
+        tabDecompress.classList.toggle('bg-surface-container-lowest', !isCompress);
+        tabDecompress.classList.toggle('text-on-surface', !isCompress);
+        tabDecompress.classList.toggle('shadow-sm', !isCompress);
+        tabDecompress.classList.toggle('text-on-surface-variant', isCompress);
+
+        panelCompress.hidden = !isCompress;
+        panelDecompress.hidden = isCompress;
+
+        if (isCompress) {
+          workspaceHeading.textContent = 'Image Compressor';
+          stageBadge.textContent = 'Compress Stage';
+          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft';
+          stageFormats.textContent = 'PNG \u00b7 JPG \u00b7 WebP \u00b7 BMP \u2192 .hfcx';
+          stageIcon.textContent = 'add_photo_alternate';
+          actionBtnIcon.textContent = 'compress';
+          actionBtnLabel.textContent = 'Compress Image';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change';
+        } else {
+          workspaceHeading.textContent = 'Image Decompressor';
+          stageBadge.textContent = 'Decompress Stage';
+          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container';
+          stageFormats.textContent = '.hfcx \u00b7 .hfc \u00b7 .webp \u2192 PNG';
+          stageIcon.textContent = 'unarchive';
+          actionBtnIcon.textContent = 'download';
+          actionBtnLabel.textContent = 'Decompress & Enhance';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-secondary text-on-secondary hover:bg-on-secondary-container disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change';
+        }
+        resetStage();
+      }
+
+      tabCompress.addEventListener('click', () => setMode('compress'));
+      tabDecompress.addEventListener('click', () => setMode('decompress'));
+
+      // Engine radio card highlight
+      document.querySelectorAll('input[name="engine"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          document.querySelectorAll('.engine-card').forEach((card) => {
+            const active = card.querySelector('input').checked;
+            card.classList.toggle('border-primary', active);
+            card.classList.toggle('bg-primary-soft', active);
+            card.classList.toggle('border-outline-variant', !active);
+            card.classList.toggle('bg-surface-container-low', !active);
+          });
+        });
+      });
+
+      // Quality slider & presets
+      const slider = document.getElementById('quality-slider');
+      const qualityValue = document.getElementById('quality-value');
+      const presetButtons = document.querySelectorAll('.quality-preset');
+
+      function syncPresets(val) {
+        presetButtons.forEach((btn) => {
+          const active = Number(btn.dataset.quality) === Number(val);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.classList.toggle('bg-primary-soft', active);
+          btn.classList.toggle('border-primary', active);
+          btn.classList.toggle('text-on-primary-soft', active);
+          btn.classList.toggle('bg-surface-container-lowest', !active);
+          btn.classList.toggle('border-outline-variant', !active);
+          btn.classList.toggle('text-on-surface-variant', !active);
+        });
+      }
+
+      slider.addEventListener('input', () => {
+        qualityValue.textContent = slider.value;
+        syncPresets(slider.value);
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slider.value = btn.dataset.quality;
+          qualityValue.textContent = btn.dataset.quality;
+          syncPresets(btn.dataset.quality);
+        });
+      });
+
+      // File selection & drag-and-drop
+      function handleFile(file) {
+        selectedFile = file;
+        stageTitle.textContent = `${file.name} (${fmtBytes(file.size)})`;
+        actionBtn.disabled = false;
+        errorStatus.hidden = true;
+        if (file.type.startsWith('image/')) {
+          const url = URL.createObjectURL(file);
+          stagePreviewImg.src = url;
+          stagePreviewImg.hidden = false;
+          stageIconWrap.hidden = true;
+        } else {
+          stagePreviewImg.hidden = true;
+          stageIconWrap.hidden = false;
+        }
+      }
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-primary', 'bg-primary-soft');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-primary', 'bg-primary-soft');
+        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+      });
+
+      // Run Compression or Decompression
+      actionBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+        errorStatus.hidden = true;
+        actionBtn.disabled = true;
+        actionBtnLabel.textContent = currentMode === 'compress' ? 'Compressing & Reconstructing...' : 'Decompressing with SR-GAN...';
+
+        try {
+          const fd = new FormData();
+          fd.append('file', selectedFile);
+
+          if (currentMode === 'compress') {
+            const engine = document.querySelector('input[name="engine"]:checked').value;
+            fd.append('quality', slider.value);
+            fd.append('engine', engine);
+
+            const res = await fetch('/api/compress', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Compression failed');
+
+            lastCompressedJob = data;
+            lastOriginalPreviewUrl = data.original_preview_url || data.preview_url;
+
+            // Show real-time swipe slider with exact image aspect ratio (no side padding)
+            compareBeforeImg.onload = () => {
+              if (compareBeforeImg.naturalWidth && compareBeforeImg.naturalHeight) {
+                compareStage.style.aspectRatio = `${compareBeforeImg.naturalWidth} / ${compareBeforeImg.naturalHeight}`;
+              }
+            };
+            compareBeforeImg.src = lastOriginalPreviewUrl;
+            compareAfterImg.src = data.preview_url;
+            setComparePosition(50);
+            dropzone.hidden = true;
+            compareContainer.hidden = false;
+            stageResetBtn.hidden = false;
+
+            document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.original_bytes)} &rarr; ${fmtBytes(data.compressed_bytes)}`;
+            document.getElementById('metrics-badge').textContent = `-${data.reduction_percent}%`;
+            document.getElementById('metric-col-1').textContent = `${data.compressed_bpp} bpp`;
+            document.getElementById('metric-col-2').textContent = data.psnr_db ? `${data.psnr_db} dB` : `${data.ratio}x`;
+            document.getElementById('metric-col-3').textContent = `${data.elapsed_ms} ms`;
+
+            downloadBtn.href = data.download_url;
+            downloadBtn.download = data.compressed_filename;
+            downloadLabel.textContent = `Download ${data.compressed_filename.split('.').pop().toUpperCase()}`;
+            sendToDecompBtn.hidden = false;
+            stageActions.hidden = false;
+            metricsBox.hidden = false;
+
+            prependShowcaseCard({
+              label: `${data.filename} (${data.engine})`,
+              original_url: lastOriginalPreviewUrl,
+              reconstructed_url: data.preview_url,
+              original_bytes: data.original_bytes,
+              compressed_bytes: data.compressed_bytes,
+              reduction_percent: data.reduction_percent,
+              ratio: `${data.ratio}x`,
+              bpp: `${data.compressed_bpp} bpp`,
+            });
+          } else {
+            const res = await fetch('/api/decompress', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Decompression failed');
+
+            const beforeUrl = lastOriginalPreviewUrl || data.preview_url;
+            compareBeforeImg.onload = () => {
+              if (compareBeforeImg.naturalWidth && compareBeforeImg.naturalHeight) {
+                compareStage.style.aspectRatio = `${compareBeforeImg.naturalWidth} / ${compareBeforeImg.naturalHeight}`;
+              }
+            };
+            compareBeforeImg.src = beforeUrl;
+            compareAfterImg.src = data.preview_url;
+            setComparePosition(50);
+            dropzone.hidden = true;
+            compareContainer.hidden = false;
+            stageResetBtn.hidden = false;
+
+            document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.compressed_bytes)} &rarr; ${fmtBytes(data.decompressed_bytes)} PNG`;
+            document.getElementById('metrics-badge').textContent = `${data.width}x${data.height}`;
+            document.getElementById('metric-col-1').textContent = `${data.width}x${data.height}`;
+            document.getElementById('metric-col-2').textContent = data.original_bytes ? fmtBytes(data.original_bytes) : 'Restored';
+            document.getElementById('metric-col-3').textContent = `${data.elapsed_ms} ms`;
+
+            downloadBtn.href = data.download_url;
+            downloadBtn.download = data.decompressed_filename;
+            downloadLabel.textContent = 'Download PNG';
+            sendToDecompBtn.hidden = true;
+            stageActions.hidden = false;
+            metricsBox.hidden = false;
+          }
+        } catch (err) {
+          errorStatus.textContent = err.message;
+          errorStatus.hidden = false;
+        } finally {
+          actionBtn.disabled = false;
+          actionBtnLabel.textContent = currentMode === 'compress' ? 'Compress Image' : 'Decompress & Enhance';
+        }
+      });
+
+      // One-click send compressed artifact to Decompress tab
+      sendToDecompBtn.addEventListener('click', async () => {
+        if (!lastCompressedJob) return;
+        const resp = await fetch(lastCompressedJob.download_url);
+        const blob = await resp.blob();
+        const file = new File([blob], lastCompressedJob.compressed_filename, { type: 'application/octet-stream' });
+        setMode('decompress');
+        handleFile(file);
+        actionBtn.click();
+      });
+
+      // Showcase cards
+      function buildShowcaseCard(item) {
+        const card = document.createElement('article');
+        card.className = 'h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md';
+        card.innerHTML = `
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-md text-on-surface truncate">${item.label}</span>
+              <span class="font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-2.5 py-1 rounded-full tabular-nums shrink-0">-${item.reduction_percent}%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-xs">
+              <img src="${item.original_url}" alt="${item.label} original" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
+              <img src="${item.reconstructed_url}" alt="${item.label} reconstructed" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-body text-body-sm text-on-surface-variant">Original</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">${fmtBytes(item.original_bytes)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-body text-body-sm text-on-surface-variant">Compressed (${item.bpp})</span>
+              <span class="font-mono text-mono-sm text-secondary tabular-nums">${fmtBytes(item.compressed_bytes)} (${item.ratio})</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-secondary" style="width:${Math.max(4, 100 - item.reduction_percent)}%"></div>
+            </div>
+          </div>
+        `;
+        return card;
+      }
+
+      function prependShowcaseCard(item) {
+        const grid = document.getElementById('showcase-grid');
+        grid.prepend(buildShowcaseCard(item));
+      }
+
+      async function init() {
+        try {
+          const [, showcaseRes] = await Promise.all([
+            fetch('/api/status'),
+            fetch('/api/showcase'),
+          ]);
+
+          const showcaseData = await showcaseRes.json();
+          const grid = document.getElementById('showcase-grid');
+          (showcaseData.items || []).forEach((item) => grid.appendChild(buildShowcaseCard(item)));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
