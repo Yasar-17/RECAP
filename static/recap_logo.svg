@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    
+    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6b849c" />
+      <stop offset="35%" stop-color="#b6cadc" />
+      <stop offset="65%" stop-color="#dce8f2" />
+      <stop offset="100%" stop-color="#5d758c" />
+    </linearGradient>
+    <linearGradient id="metalDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8aa3ba" />
+      <stop offset="50%" stop-color="#b8cadb" />
+      <stop offset="100%" stop-color="#5a7187" />
+    </linearGradient>
+
+    
+    <linearGradient id="cylBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7b733" />
+      <stop offset="28%" stop-color="#ffe066" />
+      <stop offset="58%" stop-color="#f58a42" />
+      <stop offset="100%" stop-color="#b84a39" />
+    </linearGradient>
+
+    
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffe680" />
+      <stop offset="50%" stop-color="#f08c40" />
+      <stop offset="100%" stop-color="#9e3d33" />
+    </linearGradient>
+
+    
+    <linearGradient id="cavityLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a0705" />
+      <stop offset="60%" stop-color="#5e2116" />
+      <stop offset="100%" stop-color="#b54b2c" />
+    </linearGradient>
+    <linearGradient id="cavityRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b54b2c" />
+      <stop offset="40%" stop-color="#5e2116" />
+      <stop offset="100%" stop-color="#1a0705" />
+    </linearGradient>
+
+    
+    <linearGradient id="skyHD" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3c8ed6" />
+      <stop offset="65%" stop-color="#9ed4f5" />
+      <stop offset="100%" stop-color="#dff2fc" />
+    </linearGradient>
+    <linearGradient id="mtnBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a6cf5b" />
+      <stop offset="100%" stop-color="#588f47" />
+    </linearGradient>
+    <linearGradient id="mtnFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c4e66b" />
+      <stop offset="45%" stop-color="#6fa843" />
+      <stop offset="100%" stop-color="#2e6b3e" />
+    </linearGradient>
+
+    
+    <linearGradient id="skyPx" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#90ccf0" />
+      <stop offset="100%" stop-color="#c7e8f9" />
+    </linearGradient>
+
+    
+    <clipPath id="artLeft">
+      <path d="M108 320 L236 320 L264 348 L264 480 L108 480 Z" />
+    </clipPath>
+    <clipPath id="artRight">
+      <path d="M536 306 L658 306 L692 340 L692 486 Q692 494 684 494 L536 494 Z" />
+    </clipPath>
+
+    
+    <clipPath id="emergesLeft">
+      <path d="M0 200 L256 200 L256 600 L0 600 Z M256 286 A44 114 0 0 1 256 514 Z" />
+    </clipPath>
+    <clipPath id="emergesRight">
+      <path d="M544 200 L800 200 L800 600 L544 600 Z M544 286 A44 114 0 0 0 544 514 Z" />
+    </clipPath>
+  </defs>
+
+  
+  <g stroke="#1b2633" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+    
+    <path d="M405 170 L315 170 C248 170 220 205 220 265 L220 315 L258 315 L258 265 C258 228 276 208 318 208 L405 208 Z" fill="url(#metalDark)" />
+    <path d="M405 630 L315 630 C248 630 220 595 220 535 L220 485 L258 485 L258 535 C258 572 276 592 318 592 L405 592 Z" fill="url(#metalDark)" />
+
+    
+    <rect x="382" y="110" width="36" height="190" fill="url(#metalGrad)" />
+    <g stroke="#1b2633" stroke-width="3">
+      <line x1="382" y1="130" x2="418" y2="122" /><line x1="382" y1="146" x2="418" y2="138" />
+      <line x1="382" y1="162" x2="418" y2="154" /><line x1="382" y1="226" x2="418" y2="218" />
+      <line x1="382" y1="242" x2="418" y2="234" /><line x1="382" y1="258" x2="418" y2="250" />
+      <line x1="382" y1="274" x2="418" y2="266" />
+    </g>
+    <rect x="382" y="500" width="36" height="190" fill="url(#metalGrad)" />
+    <g stroke="#1b2633" stroke-width="3">
+      <line x1="382" y1="534" x2="418" y2="526" /><line x1="382" y1="550" x2="418" y2="542" />
+      <line x1="382" y1="566" x2="418" y2="558" /><line x1="382" y1="582" x2="418" y2="574" />
+      <line x1="382" y1="646" x2="418" y2="638" /><line x1="382" y1="662" x2="418" y2="654" />
+      <line x1="382" y1="678" x2="418" y2="670" />
+    </g>
+
+    
+    <rect x="304" y="102" width="192" height="16" rx="8" fill="url(#metalDark)" />
+    <circle cx="304" cy="110" r="14" fill="url(#metalGrad)" />
+    <circle cx="496" cy="110" r="14" fill="url(#metalGrad)" />
+    <rect x="378" y="84" width="44" height="40" rx="8" fill="url(#metalGrad)" />
+
+    <rect x="304" y="682" width="192" height="16" rx="8" fill="url(#metalDark)" />
+    <circle cx="304" cy="690" r="14" fill="url(#metalGrad)" />
+    <circle cx="496" cy="690" r="14" fill="url(#metalGrad)" />
+    <rect x="378" y="676" width="44" height="40" rx="8" fill="url(#metalGrad)" />
+
+    
+    <rect x="364" y="160" width="72" height="58" rx="6" fill="url(#metalGrad)" />
+    <path d="M400 174 L400 198 M390 190 L400 202 L410 190" fill="none" stroke="#1b2633" stroke-width="5" />
+    <rect x="364" y="582" width="72" height="58" rx="6" fill="url(#metalGrad)" />
+    <path d="M400 626 L400 602 M390 610 L400 598 L410 610" fill="none" stroke="#1b2633" stroke-width="5" />
+
+    
+    <path d="M362 292 L438 292 L438 334 C415 344 385 344 362 334 Z" fill="url(#metalGrad)" />
+    <path d="M362 508 L438 508 L438 466 C415 456 385 456 362 466 Z" fill="url(#metalGrad)" />
+  </g>
+
+  
+  <g stroke="#1b2633" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M256 274 C318 274 348 336 400 336 C452 336 482 274 544 274
+             L544 526 C482 526 452 464 400 464 C348 464 318 526 256 526 Z" fill="url(#cylBody)" />
+    
+    <path d="M376 346 Q400 356 424 346" fill="none" stroke="#fff5c2" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+    <path d="M364 378 Q400 390 436 378" fill="none" stroke="#fff5c2" stroke-width="7" stroke-linecap="round" opacity="0.45" />
+  </g>
+
+  
+  
+  <ellipse cx="256" cy="400" rx="58" ry="126" fill="url(#rimGrad)" stroke="#1b2633" stroke-width="4.5" />
+  
+  <ellipse cx="256" cy="400" rx="44" ry="114" fill="url(#cavityLeft)" stroke="#1b2633" stroke-width="3.5" />
+
+  
+  <ellipse cx="544" cy="400" rx="58" ry="126" fill="url(#rimGrad)" stroke="#1b2633" stroke-width="4.5" />
+  
+  <ellipse cx="544" cy="400" rx="44" ry="114" fill="url(#cavityRight)" stroke="#1b2633" stroke-width="3.5" />
+
+  
+  
+  <g clip-path="url(#emergesLeft)">
+    <path d="M100 312 L238 312 L272 346 L272 488 L100 488 Z" fill="#1b2633" />
+    <path d="M108 320 L236 320 L264 348 L264 480 L108 480 Z" fill="#eef4f8" />
+    <g clip-path="url(#artLeft)">
+      <rect x="108" y="320" width="156" height="160" fill="url(#skyPx)" />
+      
+      <rect x="136" y="346" width="28" height="28" fill="#f7941d" />
+      <rect x="142" y="352" width="16" height="16" fill="#ffdf4d" />
+      
+      <polygon points="108,480 108,452 120,452 120,440 132,440 132,428 144,428 144,416 156,416 156,404 168,404 168,416 180,416 180,428 192,428 192,440 204,440 204,428 216,428 216,416 228,416 228,404 240,404 240,416 252,416 252,428 264,428 264,480" fill="#2d5731" />
+      <polygon points="120,480 120,464 132,464 132,452 144,452 144,440 156,440 156,428 168,428 168,440 180,440 180,452 192,452 192,464 204,464 204,452 216,452 216,440 228,440 228,428 240,428 240,440 252,440 252,452 264,452 264,480" fill="#63ab4a" />
+    </g>
+    
+    <polygon points="236,320 236,348 264,348" fill="#ffffff" stroke="#1b2633" stroke-width="4" />
+    <path d="M236 330 L246 330 L246 340 L256 340 L256 348" fill="none" stroke="#1b2633" stroke-width="3" />
+  </g>
+
+  
+  <g clip-path="url(#emergesRight)">
+    <path d="M526 296 L662 296 L702 336 L702 492 Q702 504 690 504 L526 504 Z" fill="#ffffff" stroke="#1b2633" stroke-width="4.5" stroke-linejoin="round" />
+    <g clip-path="url(#artRight)">
+      <rect x="536" y="306" width="156" height="188" fill="url(#skyHD)" />
+      
+      <circle cx="582" cy="358" r="28" fill="#fff8d6" opacity="0.5" />
+      <circle cx="582" cy="358" r="20" fill="#fff4b8" />
+      
+      <path d="M614 352 Q626 336 644 342 Q658 330 674 344 Q686 342 690 356 L614 356 Z" fill="#ffffff" opacity="0.9" />
+      
+      <path d="M582 494 L644 396 L692 444 L692 494 Z" fill="url(#mtnBack)" />
+      
+      <path d="M536 494 L590 384 L672 494 Z" fill="url(#mtnFront)" />
+      <path d="M590 384 L562 440 L582 494 Z" fill="#dff58c" opacity="0.45" />
+      
+      <path d="M628 494 Q645 466 664 474 Q678 462 692 476 L692 494 Z" fill="#2c5933" />
+    </g>
+    
+    <path d="M662 296 L662 330 Q662 336 668 336 L702 336 Z" fill="#eef4f8" stroke="#1b2633" stroke-width="4" stroke-linejoin="round" />
+  </g>
+</svg>
