@@ -40,7 +40,7 @@ def makedirs(directory):
         os.makedirs(directory)
 
 def quick_restore_model(model, filename):
-    checkpt = torch.load(filename, map_location=lambda storage, loc: storage)
+    checkpt = torch.load(filename, map_location=lambda storage, loc: storage, weights_only=False)
     model.load_state_dict(checkpt["state_dict"])
     return model
 
@@ -172,7 +172,7 @@ def load_model(save_path, logger, device, model_type=None, model_mode=None, curr
 
     start_time = time.time()
     from src.model import Model
-    checkpoint = torch.load(save_path)
+    checkpoint = torch.load(save_path, map_location=device, weights_only=False)
     loaded_args_d = checkpoint['args']
 
     args = Struct(**loaded_args_d)

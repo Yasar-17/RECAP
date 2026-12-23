@@ -42,7 +42,7 @@ class BaseModel():
         save_filename = f'{epoch_label}_net_{network_label}'
         save_path = os.path.join(self.save_dir, save_filename)
         print(f'Loading network from {save_path}')
-        network.load_state_dict(torch.load(save_path))
+        network.load_state_dict(torch.load(save_path, weights_only=False))
 
     def get_image_paths(self):
         return self.image_paths

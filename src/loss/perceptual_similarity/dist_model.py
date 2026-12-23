@@ -66,7 +66,7 @@ class DistModel(BaseModel):
 
             if(not is_train):
                 print('Loading model from: %s'%model_path)
-                self.net.load_state_dict(torch.load(model_path, **kw), strict=False)
+                self.net.load_state_dict(torch.load(model_path, weights_only=False, **kw), strict=False)
 
         elif(self.model=='net'): # pretrained network
             self.net = networks.PNetLin(pnet_rand=pnet_rand, pnet_type=net, lpips=False)
