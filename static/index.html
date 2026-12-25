@@ -128,6 +128,21 @@
       box-shadow: 0 1px 3px rgba(27, 28, 26, 0.25);
       cursor: pointer;
     }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 280ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.2; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 0%; opacity: 0.2; }
+    }
+    .animate-scan {
+      animation: scanLine 1.4s ease-in-out infinite;
+    }
     /* Real-time before/after comparison slider — zero side padding */
     .compare-stage {
       position: relative;
@@ -193,8 +208,8 @@
     <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
       <div class="w-full px-8 md:px-16 lg:px-28 xl:px-40 py-gutter-md grid grid-cols-1 md:grid-cols-3 items-center gap-gutter-md">
         <!-- Brand (Custom SVG Logo) -->
-        <a href="#" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-fit">
-          <img src="/static/recap_logo.svg" alt="RECAP Logo" class="w-12 h-12 shrink-0 object-contain" />
+        <a href="#" class="group flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-fit">
+          <img src="/static/recap_logo.svg" alt="RECAP Logo" class="w-12 h-12 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2" />
           <div class="flex flex-col">
             <span class="font-headline text-title-md text-on-surface leading-tight">RECAP</span>
             <span class="font-label text-label-sm text-on-surface-variant leading-tight">Reconstruction and Enhancement through Compressed AI Processing</span>
@@ -218,7 +233,8 @@
     </header>
 
     <!-- Main Split-Studio Content (Balanced Side Padding) -->
-    <main class="flex-1 w-full px-8 md:px-16 lg:px-28 xl:px-40 py-gutter-lg flex flex-col gap-gutter-lg">
+    <!-- Main Split-Studio Content -->
+    <main class="flex-1 w-full px-8 md:px-16 lg:px-28 xl:px-40 py-4 flex flex-col gap-4">
 
       <!-- Centered Heading -->
       <div class="flex flex-col items-center text-center gap-gutter-xs">
@@ -227,23 +243,31 @@
       </div>
 
       <!-- Focused 12-Column Split Studio -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
 
         <!-- Left 7 Cols: Interactive Drop & Real-Time Swipe Comparison Stage -->
-        <div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-md">
+        <div class="relative lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-md overflow-hidden">
+          <!-- Processing Overlay Animation -->
+          <div id="stage-processing-overlay" hidden class="absolute inset-0 z-20 bg-surface-container-lowest/85 backdrop-blur-sm flex flex-col items-center justify-center gap-gutter-md">
+            <div class="absolute inset-x-6 h-1 rounded-full bg-primary-container shadow-md animate-scan"></div>
+            <div class="w-14 h-14 rounded-full bg-primary-soft border-2 border-primary flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[28px] animate-spin">autorenew</span>
+            </div>
+            <span id="stage-processing-text" class="font-headline text-title-md text-on-surface animate-pulse">Compressing &amp; Reconstructing...</span>
+          </div>
           <div class="flex items-center justify-between gap-gutter-sm">
             <span id="stage-badge" class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft">Compress Stage</span>
             <div class="flex items-center gap-gutter-sm">
-              <span id="stage-formats" class="font-mono text-mono-sm text-on-surface-variant">PNG &middot; JPG &middot; WebP &middot; BMP &rarr; .hfcx</span>
+              <span id="stage-formats" class="font-mono text-mono-sm text-on-surface-variant">PNG &middot; JPG &middot; JPEG &middot; WebP &middot; BMP &rarr; .hfcx / .jpg</span>
               <button id="stage-reset-btn" type="button" hidden class="font-label text-label-sm text-primary hover:underline">Choose another file</button>
             </div>
           </div>
 
           <!-- Dropzone (shown before processing) -->
-          <label for="studio-file-input" id="studio-dropzone" class="flex-1 min-h-[340px] bg-surface-container-low border border-dashed border-outline rounded-lg p-gutter-xl hover:border-primary hover:bg-primary-soft transition-colors duration-state-change flex flex-col items-center justify-center text-center gap-gutter-md cursor-pointer">
+          <label for="studio-file-input" id="studio-dropzone" class="group flex-1 min-h-[340px] bg-surface-container-low border border-dashed border-outline rounded-lg p-gutter-xl hover:border-primary hover:bg-primary-soft transition-all duration-200 flex flex-col items-center justify-center text-center gap-gutter-md cursor-pointer">
             <input id="studio-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.hfcx,.hfc" class="sr-only" />
-            <img id="stage-preview-img" src="" alt="Selected preview" hidden class="max-h-48 rounded-md border border-outline-variant object-contain" />
-            <div id="stage-icon-wrap" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary">
+            <img id="stage-preview-img" src="" alt="Selected preview" hidden class="max-h-48 rounded-md border border-outline-variant object-contain animate-fade-up" />
+            <div id="stage-icon-wrap" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-1">
               <span id="stage-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">add_photo_alternate</span>
             </div>
             <div class="flex flex-col gap-gutter-xs max-w-sm">
@@ -253,8 +277,12 @@
           </label>
 
           <!-- Real-Time Swipe Comparison Slider (shown after Compress or Decompress) -->
-          <div id="compare-container" hidden class="flex flex-col gap-gutter-sm">
-            <div id="compare-stage" class="compare-stage">
+          <div id="compare-container" hidden class="flex flex-col gap-gutter-sm animate-fade-up">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-headline text-title-md font-bold text-on-surface">Before</span>
+              <span class="font-headline text-title-md font-bold text-on-surface">After</span>
+            </div>
+            <div id="compare-stage" class="compare-stage group">
               <img id="compare-before-img" src="" alt="Before image" />
               <div id="compare-after-layer" class="compare-after-layer">
                 <img id="compare-after-img" src="" alt="After image" />
@@ -269,11 +297,15 @@
 
             <!-- Download & Transfer Actions directly below the image -->
             <div id="stage-actions" hidden class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-              <a id="download-result-btn" download class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+              <a id="download-result-btn" download class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
                 <span class="material-symbols-outlined text-[18px]">download</span>
                 <span id="download-result-label">Download</span>
               </a>
-              <button id="send-to-decomp-btn" type="button" hidden class="flex-1 min-w-[180px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
+              <a id="download-jpg-btn" download hidden class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]">image</span>
+                <span>Download JPG</span>
+              </a>
+              <button id="send-to-decomp-btn" type="button" hidden class="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
                 <span>Send to Decompress &rarr;</span>
               </button>
             </div>
@@ -281,7 +313,7 @@
         </div>
 
         <!-- Right 5 Cols: Precision Inspector Rail -->
-        <aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-lg">
+        <aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-lg">
 
           <!-- Compress Controls Panel -->
           <div id="panel-compress" class="flex flex-col gap-gutter-lg">
@@ -290,23 +322,23 @@
               <p class="font-body text-body-sm text-on-surface-variant">Shrink transmission size at low bitrates, then reconstruct details via AI.</p>
             </div>
 
-            <!-- Engine Radio Cards -->
+            <!-- Engine Selector (2 Simple Options) -->
             <div class="flex flex-col gap-gutter-sm">
-              <span class="font-label text-label-lg text-on-surface">Compression Engine</span>
+              <span class="font-label text-label-lg text-on-surface">Compression Method</span>
               <div class="flex flex-col gap-gutter-xs">
                 <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-primary bg-primary-soft cursor-pointer">
                   <div class="flex items-center gap-gutter-sm">
                     <input type="radio" name="engine" value="sr_gan" checked class="text-primary focus:ring-primary" />
-                    <span class="font-label text-label-lg text-on-surface">Low-Bitrate + 2x SR-GAN CNN</span>
+                    <span class="font-label text-label-lg text-on-surface">AI Super-Resolution</span>
                   </div>
-                  <span class="font-mono text-mono-sm text-on-primary-soft">Recommended</span>
+                  <span class="font-mono text-mono-sm text-on-primary-soft">SR-GAN</span>
                 </label>
                 <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-outline-variant bg-surface-container-low hover:border-primary cursor-pointer transition-colors duration-state-change">
                   <div class="flex items-center gap-gutter-sm">
-                    <input type="radio" name="engine" value="hific" class="text-primary focus:ring-primary" />
-                    <span class="font-label text-label-lg text-on-surface">HiFiC Full GAN (.pt)</span>
+                    <input type="radio" name="engine" value="jpeg" class="text-primary focus:ring-primary" />
+                    <span class="font-label text-label-lg text-on-surface">Standard JPEG</span>
                   </div>
-                  <span class="font-mono text-mono-sm text-on-surface-variant">Checkpoint</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">Classic</span>
                 </label>
               </div>
             </div>
@@ -352,7 +384,7 @@
 
           <!-- Action Footer -->
           <footer class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
-            <button id="studio-action-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <button id="studio-action-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <span id="action-btn-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">compress</span>
               <span id="action-btn-label" class="font-label text-label-lg">Compress Image</span>
             </button>
@@ -362,31 +394,31 @@
         </aside>
       </section>
 
-      <!-- Full-Width Results Section -->
-      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <!-- Full-Width Horizontal Summary Bar -->
+      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col gap-3 animate-fade-up">
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
-            <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">Results</span>
-            <h2 class="font-headline text-headline-md text-on-surface">Compression &amp; Reconstruction Summary</h2>
+            <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">Results</span>
+            <h2 id="summary-heading" class="font-headline text-headline-md text-on-surface">Compression Summary</h2>
           </div>
-          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container px-3.5 py-1 rounded-full tabular-nums"></span>
+          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container px-3.5 py-0.5 rounded-full tabular-nums"></span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Size Reduction</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+            <span id="metric-label-0" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Size Reduction</span>
             <span id="metrics-flow" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate / Dimensions</span>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+            <span id="metric-label-1" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate</span>
             <span id="metric-col-1" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">PSNR / Ratio</span>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+            <span id="metric-label-2" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Quality (PSNR)</span>
             <span id="metric-col-2" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Processing Time</span>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+            <span id="metric-label-3" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Runtime</span>
             <span id="metric-col-3" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
         </div>
@@ -442,15 +474,22 @@
       const compareDivider = document.getElementById('compare-divider');
       const compareHandle = document.getElementById('compare-handle');
       const compareRange = document.getElementById('compare-range');
+      const processingOverlay = document.getElementById('stage-processing-overlay');
+      const processingText = document.getElementById('stage-processing-text');
 
       const actionBtn = document.getElementById('studio-action-btn');
       const actionBtnIcon = document.getElementById('action-btn-icon');
       const actionBtnLabel = document.getElementById('action-btn-label');
       const errorStatus = document.getElementById('studio-error-status');
+      const summaryHeading = document.getElementById('summary-heading');
+      const metricLabel0 = document.getElementById('metric-label-0');
+      const metricLabel1 = document.getElementById('metric-label-1');
+      const metricLabel2 = document.getElementById('metric-label-2');
       const metricsBox = document.getElementById('studio-metrics-box');
       const stageActions = document.getElementById('stage-actions');
       const downloadBtn = document.getElementById('download-result-btn');
       const downloadLabel = document.getElementById('download-result-label');
+      const downloadJpgBtn = document.getElementById('download-jpg-btn');
       const sendToDecompBtn = document.getElementById('send-to-decomp-btn');
 
       let currentMode = 'compress';
@@ -530,7 +569,7 @@
           workspaceHeading.textContent = 'Image Compressor';
           stageBadge.textContent = 'Compress Stage';
           stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft';
-          stageFormats.textContent = 'PNG \u00b7 JPG \u00b7 WebP \u00b7 BMP \u2192 .hfcx';
+          stageFormats.textContent = 'PNG \u00b7 JPG \u00b7 JPEG \u00b7 WebP \u00b7 BMP \u2192 .hfcx / .jpg';
           stageIcon.textContent = 'add_photo_alternate';
           actionBtnIcon.textContent = 'compress';
           actionBtnLabel.textContent = 'Compress Image';
@@ -539,7 +578,7 @@
           workspaceHeading.textContent = 'Image Decompressor';
           stageBadge.textContent = 'Decompress Stage';
           stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container';
-          stageFormats.textContent = '.hfcx \u00b7 .hfc \u00b7 .webp \u2192 PNG';
+          stageFormats.textContent = '.hfcx \u00b7 .hfc \u00b7 .jpg \u00b7 .jpeg \u00b7 .webp \u2192 PNG';
           stageIcon.textContent = 'unarchive';
           actionBtnIcon.textContent = 'download';
           actionBtnLabel.textContent = 'Decompress & Enhance';
@@ -552,6 +591,10 @@
       tabDecompress.addEventListener('click', () => setMode('decompress'));
 
       // Engine radio card highlight
+      function getSelectedEngine() {
+        return document.querySelector('input[name="engine"]:checked').value;
+      }
+
       document.querySelectorAll('input[name="engine"]').forEach((radio) => {
         radio.addEventListener('change', () => {
           document.querySelectorAll('.engine-card').forEach((card) => {
@@ -633,14 +676,18 @@
         if (!selectedFile) return;
         errorStatus.hidden = true;
         actionBtn.disabled = true;
-        actionBtnLabel.textContent = currentMode === 'compress' ? 'Compressing & Reconstructing...' : 'Decompressing with SR-GAN...';
+        actionBtnIcon.textContent = 'progress_activity';
+        actionBtnIcon.classList.add('animate-spin');
+        actionBtnLabel.textContent = currentMode === 'compress' ? 'Compressing & Reconstructing...' : 'Decompressing...';
+        processingText.textContent = currentMode === 'compress' ? 'Compressing & Reconstructing...' : 'Decompressing with AI...';
+        processingOverlay.hidden = false;
 
         try {
           const fd = new FormData();
           fd.append('file', selectedFile);
 
           if (currentMode === 'compress') {
-            const engine = document.querySelector('input[name="engine"]:checked').value;
+            const engine = getSelectedEngine();
             fd.append('quality', slider.value);
             fd.append('engine', engine);
 
@@ -664,6 +711,10 @@
             compareContainer.hidden = false;
             stageResetBtn.hidden = false;
 
+            summaryHeading.textContent = 'Compression Summary';
+            metricLabel0.textContent = 'Size Reduction';
+            metricLabel1.textContent = 'Bitrate';
+            metricLabel2.textContent = 'Quality (PSNR)';
             document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.original_bytes)} &rarr; ${fmtBytes(data.compressed_bytes)}`;
             document.getElementById('metrics-badge').textContent = `-${data.reduction_percent}%`;
             document.getElementById('metric-col-1').textContent = `${data.compressed_bpp} bpp`;
@@ -672,7 +723,15 @@
 
             downloadBtn.href = data.download_url;
             downloadBtn.download = data.compressed_filename;
-            downloadLabel.textContent = `Download ${data.compressed_filename.split('.').pop().toUpperCase()}`;
+            const ext = data.compressed_filename.split('.').pop().toUpperCase();
+            downloadLabel.textContent = `Download ${ext}`;
+            if (ext !== 'JPG' && data.jpg_download_url) {
+              downloadJpgBtn.href = data.jpg_download_url;
+              downloadJpgBtn.download = data.jpg_filename;
+              downloadJpgBtn.hidden = false;
+            } else {
+              downloadJpgBtn.hidden = true;
+            }
             sendToDecompBtn.hidden = false;
             stageActions.hidden = false;
             metricsBox.hidden = false;
@@ -705,7 +764,11 @@
             compareContainer.hidden = false;
             stageResetBtn.hidden = false;
 
-            document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.compressed_bytes)} &rarr; ${fmtBytes(data.decompressed_bytes)} PNG`;
+            summaryHeading.textContent = 'Decompression Summary';
+            metricLabel0.textContent = 'Output Size';
+            metricLabel1.textContent = 'Dimensions';
+            metricLabel2.textContent = 'Original Size';
+            document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.compressed_bytes)} &rarr; ${fmtBytes(data.decompressed_bytes)}`;
             document.getElementById('metrics-badge').textContent = `${data.width}x${data.height}`;
             document.getElementById('metric-col-1').textContent = `${data.width}x${data.height}`;
             document.getElementById('metric-col-2').textContent = data.original_bytes ? fmtBytes(data.original_bytes) : 'Restored';
@@ -714,6 +777,7 @@
             downloadBtn.href = data.download_url;
             downloadBtn.download = data.decompressed_filename;
             downloadLabel.textContent = 'Download PNG';
+            downloadJpgBtn.hidden = true;
             sendToDecompBtn.hidden = true;
             stageActions.hidden = false;
             metricsBox.hidden = false;
@@ -722,7 +786,10 @@
           errorStatus.textContent = err.message;
           errorStatus.hidden = false;
         } finally {
+          processingOverlay.hidden = true;
           actionBtn.disabled = false;
+          actionBtnIcon.classList.remove('animate-spin');
+          actionBtnIcon.textContent = currentMode === 'compress' ? 'compress' : 'download';
           actionBtnLabel.textContent = currentMode === 'compress' ? 'Compress Image' : 'Decompress & Enhance';
         }
       });
@@ -741,7 +808,7 @@
       // Showcase cards
       function buildShowcaseCard(item) {
         const card = document.createElement('article');
-        card.className = 'h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md';
+        card.className = 'h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary animate-fade-up';
         card.innerHTML = `
           <div class="flex flex-col gap-gutter-md">
             <div class="flex items-center justify-between gap-gutter-sm">
@@ -749,8 +816,14 @@
               <span class="font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-2.5 py-1 rounded-full tabular-nums shrink-0">-${item.reduction_percent}%</span>
             </div>
             <div class="grid grid-cols-2 gap-gutter-xs">
-              <img src="${item.original_url}" alt="${item.label} original" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
-              <img src="${item.reconstructed_url}" alt="${item.label} reconstructed" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant">Before</span>
+                <img src="${item.original_url}" alt="${item.label} original" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-secondary">After</span>
+                <img src="${item.reconstructed_url}" alt="${item.label} reconstructed" loading="lazy" class="w-full h-36 object-cover rounded-sm border border-outline-variant" />
+              </div>
             </div>
           </div>
           <div class="flex flex-col gap-gutter-sm">
