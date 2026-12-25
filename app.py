@@ -1,7 +1,6 @@
 import io
 import json
 import math
-import os
 import struct
 import time
 import uuid
@@ -15,29 +14,38 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
+from src.codecs import (
+    arithmetic_decode,
+    arithmetic_encode,
+    dictionary_decode,
+    dictionary_encode,
+    facsimile_decode,
+    facsimile_encode,
+    huffman_decode,
+    huffman_encode,
+    predictive_decode,
+    predictive_encode,
+)
 from src.dl_reconstructor import SRGeneratorCNN
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 ASSETS_DIR = BASE_DIR / "assets"
 JOBS_DIR = BASE_DIR / "data" / "jobs"
-CKPT_DIR = BASE_DIR / "checkpoints"
-SR_CKPT_PATH = CKPT_DIR / "sr_gan_reconstructor.pt"
+SR_CKPT_PATH = BASE_DIR / "checkpoints" / "sr_gan_reconstructor.pt"
 
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
-# Lightweight container header for low-bitrate compressed artifacts:
-# Magic (4B: b"HFCX") + metadata length (4B uint32) + JSON metadata + payload bytes
+# Container header: Magic (4B: b"HFCX") + metadata length (4B uint32) + JSON + payload
 HFCX_MAGIC = b"HFCX"
 
-app = FastAPI(title="HiFiC Studio — Low-Bitrate Deep Learning Image Compression")
+app = FastAPI(title="RECAP — Reconstruction and Enhancement through Compressed AI Processing")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 if ASSETS_DIR.exists():
     app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 app.mount("/jobs", StaticFiles(directory=str(JOBS_DIR)), name="jobs")
 
-_hific_cache = {"ckpt": None, "model": None}
 _sr_model_cache = {"model": None}
 
 
@@ -86,25 +94,8 @@ def _compute_psnr(img_a: Image.Image, img_b: Image.Image) -> float:
     b = np.asarray(img_b.convert("RGB"), dtype=np.float32)
     mse = float(np.mean((a - b) ** 2))
     if mse < 1e-10:
-        return 99.0
+        return 99.99
     return round(20.0 * math.log10(255.0 / math.sqrt(mse)), 2)
-
-
-def _list_hific_checkpoints():
-    if not CKPT_DIR.exists():
-        return []
-    return [str(p) for p in sorted(CKPT_DIR.glob("*.pt")) if p.name != SR_CKPT_PATH.name]
-
-
-def _get_hific_model(ckpt_path: str):
-    if _hific_cache["ckpt"] == ckpt_path and _hific_cache["model"] is not None:
-        return _hific_cache["model"]
-    import compress as hific_compress
-
-    model, _ = hific_compress.prepare_model(ckpt_path, str(JOBS_DIR))
-    _hific_cache["ckpt"] = ckpt_path
-    _hific_cache["model"] = model
-    return model
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -120,7 +111,16 @@ async def status():
     return {
         "status": "ok",
         "sr_gan_ready": SR_CKPT_PATH.exists(),
-        "hific_checkpoints": _list_hific_checkpoints(),
+        "codecs": [
+            "sr_gan",
+            "jpeg",
+            "progressive",
+            "predictive",
+            "facsimile",
+            "huffman",
+            "arithmetic",
+            "dictionary",
+        ],
     }
 
 
@@ -175,119 +175,104 @@ async def compress_image(
     file: UploadFile = File(...),
     quality: int = Form(25),
     engine: str = Form("sr_gan"),
-    ckpt_path: Optional[str] = Form(None),
 ):
     t0 = time.perf_counter()
     raw_bytes = await file.read()
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Empty file uploaded.")
 
-    orig_size = len(raw_bytes)
-    stem = Path(file.filename or "image").stem
-    job_id = uuid.uuid4().hex[:10]
-
-    if engine == "hific":
-        if not ckpt_path:
-            ckpts = _list_hific_checkpoints()
-            if not ckpts:
-                raise HTTPException(
-                    status_code=400,
-                    detail="No full HiFiC .pt checkpoint found in checkpoints/. Use Low-Bitrate CNN+SR-GAN mode or add a HiFiC .pt checkpoint.",
-                )
-            ckpt_path = ckpts[0]
-        if not os.path.exists(ckpt_path):
-            raise HTTPException(status_code=404, detail=f"Checkpoint not found: {ckpt_path}")
-
-        import torchvision
-        from torchvision import transforms
-        from src.compression import compression_utils
-
-        img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
-        w, h = img.size
-        tensor = transforms.ToTensor()(img).unsqueeze(0)
-        model = _get_hific_model(ckpt_path)
-        with torch.no_grad():
-            compressed_output = model.compress(tensor)
-            recon = model.decompress(compressed_output)
-
-        hfc_name = f"{stem}_{job_id}.hfc"
-        hfc_path = JOBS_DIR / hfc_name
-        actual_bpp, _ = compression_utils.save_compressed_format(compressed_output, out_path=str(hfc_path))
-        comp_size = hfc_path.stat().st_size
-
-        preview_name = f"{stem}_{job_id}_preview.png"
-        preview_path = JOBS_DIR / preview_name
-        torchvision.utils.save_image(recon[0], str(preview_path), normalize=True)
-
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return {
-            "job_id": job_id,
-            "engine": "HiFiC Full GAN",
-            "filename": file.filename,
-            "width": w,
-            "height": h,
-            "original_bytes": orig_size,
-            "compressed_bytes": comp_size,
-            "saved_bytes": orig_size - comp_size,
-            "reduction_percent": round((1.0 - comp_size / orig_size) * 100.0, 2),
-            "ratio": round(orig_size / max(comp_size, 1), 2),
-            "original_bpp": round((orig_size * 8.0) / (w * h), 3),
-            "compressed_bpp": round(float(actual_bpp), 3),
-            "psnr_db": None,
-            "elapsed_ms": round(elapsed_ms, 1),
-            "compressed_filename": hfc_name,
-            "download_url": f"/jobs/{hfc_name}",
-            "preview_url": f"/jobs/{preview_name}",
-            "original_preview_url": None,
-        }
-
-    # Low-Bitrate + CNN/GAN 2x Super-Resolution Pipeline
     try:
         img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
         w, h = img.size
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}")
 
+    orig_size = len(raw_bytes)
+    stem = Path(file.filename or "image").stem
+    job_id = uuid.uuid4().hex[:10]
     q = max(5, min(95, int(quality)))
-    scale = 2 if min(w, h) >= 64 else 1
-    lr_w, lr_h = max(1, w // scale), max(1, h // scale)
-    lr_img = img.resize((lr_w, lr_h), Image.BICUBIC) if scale > 1 else img
 
-    webp_buf = io.BytesIO()
-    lr_img.save(webp_buf, format="WEBP", quality=q, method=4)
-    webp_bytes = webp_buf.getvalue()
+    if engine == "sr_gan":
+        scale = 2 if min(w, h) >= 64 else 1
+        lr_w, lr_h = max(1, w // scale), max(1, h // scale)
+        lr_img = img.resize((lr_w, lr_h), Image.BICUBIC) if scale > 1 else img
 
-    meta = {
-        "name": file.filename or "image",
-        "w": w,
-        "h": h,
-        "scale": scale,
-        "orig_bytes": orig_size,
-        "quality": q,
-        "codec": "webp+sr_gan",
-    }
-    hfcx_bytes = _pack_hfcx(webp_bytes, meta)
+        webp_buf = io.BytesIO()
+        lr_img.save(webp_buf, format="WEBP", quality=q, method=4)
+        payload = webp_buf.getvalue()
 
-    # Reconstruct full-resolution image via PyTorch SR-GAN CNN
-    decoded_lr = Image.open(io.BytesIO(webp_bytes)).convert("RGB")
-    recon_img = _sr_reconstruct_pil(decoded_lr, w, h) if scale == 2 else decoded_lr
+        meta = {"name": file.filename or "image", "w": w, "h": h, "scale": scale, "orig_bytes": orig_size, "quality": q, "codec": "sr_gan"}
+        decoded_lr = Image.open(io.BytesIO(payload)).convert("RGB")
+        recon_img = _sr_reconstruct_pil(decoded_lr, w, h) if scale == 2 else decoded_lr
+        engine_label = f"Low-Bitrate + 2x SR-GAN CNN (Q={q})"
+
+    elif engine in ("jpeg", "progressive"):
+        is_prog = engine == "progressive"
+        jpg_buf = io.BytesIO()
+        img.save(jpg_buf, format="JPEG", quality=q, progressive=is_prog, optimize=True)
+        payload = jpg_buf.getvalue()
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "quality": q, "codec": engine}
+        recon_img = Image.open(io.BytesIO(payload)).convert("RGB")
+        engine_label = f"Progressive JPEG (Q={q})" if is_prog else f"JPEG DCT (Q={q})"
+
+    elif engine == "huffman":
+        payload = huffman_encode(img)
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "huffman"}
+        recon_img = img
+        engine_label = "Canonical Huffman (Lossless)"
+
+    elif engine == "arithmetic":
+        payload = arithmetic_encode(img)
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "arithmetic"}
+        recon_img = img
+        engine_label = "Arithmetic Coding (Lossless)"
+
+    elif engine == "dictionary":
+        payload = dictionary_encode(img)
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "dictionary"}
+        recon_img = img
+        engine_label = "Dictionary LZ77/DEFLATE (Lossless)"
+
+    elif engine == "predictive":
+        payload = predictive_encode(img)
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "predictive"}
+        recon_img = img
+        engine_label = "CALIC / JPEG-LS MED Predictive (Lossless)"
+
+    elif engine == "facsimile":
+        payload = facsimile_encode(img)
+        meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "facsimile"}
+        recon_img = facsimile_decode(payload)
+        engine_label = "Facsimile 1-bit RLE"
+
+    else:
+        raise HTTPException(status_code=400, detail=f"Unknown engine: {engine}")
+
+    hfcx_bytes = _pack_hfcx(payload, meta)
     psnr_db = _compute_psnr(img, recon_img)
 
     orig_saved_name = f"{stem}_{job_id}_orig.png"
     img.save(JOBS_DIR / orig_saved_name, format="PNG")
 
-    comp_name = f"{stem}_{job_id}.hfcx"
-    (JOBS_DIR / comp_name).write_bytes(hfcx_bytes)
-
     preview_name = f"{stem}_{job_id}_recon.png"
     recon_img.save(JOBS_DIR / preview_name, format="PNG")
 
-    comp_size = len(hfcx_bytes)
+    jpg_name = f"{stem}_{job_id}.jpg"
+    if engine in ("jpeg", "progressive"):
+        (JOBS_DIR / jpg_name).write_bytes(payload)
+        comp_name = jpg_name
+        comp_size = len(payload)
+    else:
+        comp_name = f"{stem}_{job_id}.hfcx"
+        (JOBS_DIR / comp_name).write_bytes(hfcx_bytes)
+        comp_size = len(hfcx_bytes)
+        recon_img.save(JOBS_DIR / jpg_name, format="JPEG", quality=q, optimize=True)
+
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     return {
         "job_id": job_id,
-        "engine": f"Low-Bitrate + 2x SR-GAN CNN (Q={q})",
+        "engine": engine_label,
         "filename": file.filename,
         "width": w,
         "height": h,
@@ -302,16 +287,15 @@ async def compress_image(
         "elapsed_ms": round(elapsed_ms, 1),
         "compressed_filename": comp_name,
         "download_url": f"/jobs/{comp_name}",
+        "jpg_filename": jpg_name,
+        "jpg_download_url": f"/jobs/{jpg_name}",
         "preview_url": f"/jobs/{preview_name}",
         "original_preview_url": f"/jobs/{orig_saved_name}",
     }
 
 
 @app.post("/api/decompress")
-async def decompress_image(
-    file: UploadFile = File(...),
-    ckpt_path: Optional[str] = Form(None),
-):
+async def decompress_image(file: UploadFile = File(...)):
     t0 = time.perf_counter()
     raw_bytes = await file.read()
     if not raw_bytes:
@@ -321,20 +305,42 @@ async def decompress_image(
     stem = Path(file.filename or "compressed").stem
     job_id = uuid.uuid4().hex[:10]
 
-    # Case 1: Low-bitrate .hfcx container -> CNN/GAN 2x Super-Resolution reconstruction
     if raw_bytes.startswith(HFCX_MAGIC):
         try:
             meta, payload = _unpack_hfcx(raw_bytes)
-            lr_img = Image.open(io.BytesIO(payload)).convert("RGB")
-            scale = int(meta.get("scale", 1))
+            codec = meta.get("codec", "sr_gan")
             target_w = meta.get("w")
             target_h = meta.get("h")
+
+            if codec in ("sr_gan", "webp+sr_gan"):
+                lr_img = Image.open(io.BytesIO(payload)).convert("RGB")
+                scale = int(meta.get("scale", 1))
+                recon_img = _sr_reconstruct_pil(lr_img, target_w, target_h) if scale == 2 else lr_img
+                dec_label = "2x SR-GAN CNN Reconstructor"
+            elif codec in ("jpeg", "progressive"):
+                recon_img = Image.open(io.BytesIO(payload)).convert("RGB")
+                dec_label = "Progressive JPEG Decoder" if codec == "progressive" else "JPEG Decoder"
+            elif codec == "huffman":
+                recon_img = huffman_decode(payload)
+                dec_label = "Canonical Huffman Decoder"
+            elif codec == "arithmetic":
+                recon_img = arithmetic_decode(payload)
+                dec_label = "Arithmetic Decoder"
+            elif codec == "dictionary":
+                recon_img = dictionary_decode(payload)
+                dec_label = "Dictionary DEFLATE Decoder"
+            elif codec == "predictive":
+                recon_img = predictive_decode(payload)
+                dec_label = "CALIC / JPEG-LS MED Decoder"
+            elif codec == "facsimile":
+                recon_img = facsimile_decode(payload)
+                dec_label = "Facsimile 1-bit RLE Decoder"
+            else:
+                raise ValueError(f"Unsupported codec in HFCX: {codec}")
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Failed to decode HFCX file: {exc}")
 
-        recon_img = _sr_reconstruct_pil(lr_img, target_w, target_h) if scale == 2 else lr_img
         w, h = recon_img.size
-
         out_name = f"{stem}_{job_id}_decompressed.png"
         out_path = JOBS_DIR / out_name
         recon_img.save(out_path, format="PNG", optimize=True)
@@ -343,7 +349,7 @@ async def decompress_image(
 
         return {
             "job_id": job_id,
-            "engine": "2x SR-GAN CNN Reconstructor" if scale == 2 else "HFCX Decoder",
+            "engine": dec_label,
             "filename": file.filename,
             "width": w,
             "height": h,
@@ -357,50 +363,7 @@ async def decompress_image(
             "download_url": f"/jobs/{out_name}",
         }
 
-    # Case 2: Full HiFiC .hfc binary bitstream
-    if (file.filename or "").lower().endswith(".hfc"):
-        if not ckpt_path:
-            ckpts = _list_hific_checkpoints()
-            if not ckpts:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Decoding .hfc bitstreams requires a full HiFiC .pt checkpoint in checkpoints/.",
-                )
-            ckpt_path = ckpts[0]
-
-        import torchvision
-        from src.compression import compression_utils
-
-        tmp_hfc = JOBS_DIR / f"{stem}_{job_id}.hfc"
-        tmp_hfc.write_bytes(raw_bytes)
-        model = _get_hific_model(ckpt_path)
-        compressed_output = compression_utils.load_compressed_format(str(tmp_hfc))
-        with torch.no_grad():
-            recon = model.decompress(compressed_output)
-
-        out_name = f"{stem}_{job_id}_decompressed.png"
-        out_path = JOBS_DIR / out_name
-        torchvision.utils.save_image(recon[0], str(out_path), normalize=True)
-        with Image.open(out_path) as im:
-            w, h = im.size
-        decomp_size = out_path.stat().st_size
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return {
-            "job_id": job_id,
-            "engine": "HiFiC Full GAN Decoder",
-            "filename": file.filename,
-            "width": w,
-            "height": h,
-            "original_bytes": None,
-            "compressed_bytes": comp_size,
-            "decompressed_bytes": decomp_size,
-            "elapsed_ms": round(elapsed_ms, 1),
-            "decompressed_filename": out_name,
-            "preview_url": f"/jobs/{out_name}",
-            "download_url": f"/jobs/{out_name}",
-        }
-
-    # Case 3: Standard compressed image -> 2x SR-GAN CNN reconstruction
+    # Standard compressed image fallback -> 2x SR-GAN CNN reconstruction
     try:
         img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
         recon_img = _sr_reconstruct_pil(img)
