@@ -314,7 +314,7 @@
         </div>
 
         <!-- Right 5 Cols: Precision Inspector Rail -->
-        <aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-lg">
+        <aside class="lg:col-span-5 bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col justify-start gap-gutter-lg">
 
           <!-- Compress Controls Panel -->
           <div id="panel-compress" class="flex flex-col gap-gutter-lg">
@@ -327,14 +327,14 @@
             <div class="flex flex-col gap-gutter-sm">
               <span class="font-label text-label-lg text-on-surface">Compression Method</span>
               <div class="flex flex-col gap-gutter-xs">
-                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-primary bg-primary-soft cursor-pointer">
+                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border-2 border-on-surface bg-primary-soft shadow-[2px_2px_0px_#1B1C1A] cursor-pointer transition-all duration-state-change">
                   <div class="flex items-center gap-gutter-sm">
                     <input type="radio" name="engine" value="sr_gan" checked class="text-primary focus:ring-primary" />
                     <span class="font-label text-label-lg text-on-surface">AI Super-Resolution</span>
                   </div>
                   <span class="font-mono text-mono-sm text-on-primary-soft">SR-GAN</span>
                 </label>
-                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border border-outline-variant bg-surface-container-low hover:border-primary cursor-pointer transition-colors duration-state-change">
+                <label class="engine-card flex items-center justify-between gap-gutter-sm p-gutter-md rounded-md border-2 border-outline-variant bg-surface-container-low hover:border-on-surface/80 cursor-pointer transition-all duration-state-change">
                   <div class="flex items-center gap-gutter-sm">
                     <input type="radio" name="engine" value="jpeg" class="text-primary focus:ring-primary" />
                     <span class="font-label text-label-lg text-on-surface">Standard JPEG</span>
@@ -345,20 +345,20 @@
             </div>
 
             <!-- Quality Slider + Presets -->
-            <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+            <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-gutter-md flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between">
                 <label for="quality-slider" class="font-label text-label-lg text-on-surface">Bitrate Regime (Q)</label>
-                <span id="quality-value" class="font-mono text-mono-lg text-primary tabular-nums">25</span>
+                <span id="quality-value" class="font-mono text-mono-lg text-primary bg-primary-soft border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] px-2.5 py-0.5 rounded-md tabular-nums">25</span>
               </div>
               <input id="quality-slider" type="range" min="10" max="95" value="25" class="studio-slider w-full" aria-label="Target quality" />
               <div class="grid grid-cols-3 gap-gutter-xs">
-                <button type="button" data-quality="15" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary transition-colors duration-state-change">
+                <button type="button" data-quality="15" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-on-surface/80 transition-all duration-state-change">
                   <span class="font-label text-label-sm">Ultra-Low (15)</span>
                 </button>
-                <button type="button" data-quality="25" aria-pressed="true" class="quality-preset py-1.5 px-2 rounded-full bg-primary-soft border border-primary text-on-primary-soft transition-colors duration-state-change">
+                <button type="button" data-quality="25" aria-pressed="true" class="quality-preset py-1.5 px-2 rounded-full bg-primary-soft border border-on-surface shadow-[2px_2px_0px_#1B1C1A] text-on-primary-soft transition-all duration-state-change">
                   <span class="font-label text-label-sm">Low Bitrate (25)</span>
                 </button>
-                <button type="button" data-quality="45" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-primary transition-colors duration-state-change">
+                <button type="button" data-quality="45" aria-pressed="false" class="quality-preset py-1.5 px-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:border-on-surface/80 transition-all duration-state-change">
                   <span class="font-label text-label-sm">Balanced (45)</span>
                 </button>
               </div>
@@ -385,7 +385,7 @@
 
           <!-- Action Footer -->
           <footer class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
-            <button id="studio-action-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <button id="studio-action-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container border-2 border-on-surface shadow-[3px_3px_0px_#1B1C1A] hover:bg-primary hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <span id="action-btn-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">compress</span>
               <span id="action-btn-label" class="font-label text-label-lg">Compress Image</span>
             </button>
@@ -578,7 +578,7 @@
           stageIcon.textContent = 'add_photo_alternate';
           actionBtnIcon.textContent = 'compress';
           actionBtnLabel.textContent = 'Compress Image';
-          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary-container text-on-primary-container border-2 border-on-surface shadow-[3px_3px_0px_#1B1C1A] hover:bg-primary hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none transition-all duration-150';
         } else {
           workspaceHeading.textContent = 'Image Decompressor';
           stageBadge.textContent = 'Decompress Stage';
@@ -587,7 +587,7 @@
           stageIcon.textContent = 'unarchive';
           actionBtnIcon.textContent = 'download';
           actionBtnLabel.textContent = 'Decompress & Enhance';
-          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-secondary text-on-secondary hover:bg-on-secondary-container disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-secondary text-on-secondary border-2 border-on-surface shadow-[3px_3px_0px_#1B1C1A] hover:bg-on-secondary-container hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none transition-all duration-150';
         }
         resetStage();
       }
@@ -604,8 +604,9 @@
         radio.addEventListener('change', () => {
           document.querySelectorAll('.engine-card').forEach((card) => {
             const active = card.querySelector('input').checked;
-            card.classList.toggle('border-primary', active);
+            card.classList.toggle('border-on-surface', active);
             card.classList.toggle('bg-primary-soft', active);
+            card.classList.toggle('shadow-[2px_2px_0px_#1B1C1A]', active);
             card.classList.toggle('border-outline-variant', !active);
             card.classList.toggle('bg-surface-container-low', !active);
           });
@@ -622,7 +623,8 @@
           const active = Number(btn.dataset.quality) === Number(val);
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
           btn.classList.toggle('bg-primary-soft', active);
-          btn.classList.toggle('border-primary', active);
+          btn.classList.toggle('border-on-surface', active);
+          btn.classList.toggle('shadow-[2px_2px_0px_#1B1C1A]', active);
           btn.classList.toggle('text-on-primary-soft', active);
           btn.classList.toggle('bg-surface-container-lowest', !active);
           btn.classList.toggle('border-outline-variant', !active);
