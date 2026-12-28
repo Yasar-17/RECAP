@@ -149,7 +149,8 @@
       width: 100%;
       overflow: hidden;
       border-radius: 12px;
-      border: 1px solid #E3E2DF;
+      border: 2px solid #1B1C1A;
+      box-shadow: 3px 3px 0px #1B1C1A;
       background: #F5F4F0;
       user-select: none;
       touch-action: none;
@@ -191,8 +192,8 @@
       border-radius: 9999px;
       background: #C2410C;
       color: #FFFFFF;
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 2px 8px rgba(27, 28, 26, 0.3);
+      border: 2px solid #1B1C1A;
+      box-shadow: 2px 2px 0px #1B1C1A;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -246,7 +247,7 @@
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
 
         <!-- Left 7 Cols: Interactive Drop & Real-Time Swipe Comparison Stage -->
-        <div class="relative lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col justify-start gap-gutter-md overflow-hidden">
+        <div class="relative lg:col-span-7 bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col justify-start gap-gutter-md overflow-hidden">
           <!-- Processing Overlay Animation -->
           <div id="stage-processing-overlay" hidden class="absolute inset-0 z-20 bg-surface-container-lowest/85 backdrop-blur-sm flex flex-col items-center justify-center gap-gutter-md">
             <div class="absolute inset-x-6 h-1 rounded-full bg-primary-container shadow-md animate-scan"></div>
@@ -256,7 +257,7 @@
             <span id="stage-processing-text" class="font-headline text-title-md text-on-surface animate-pulse">Compressing &amp; Reconstructing...</span>
           </div>
           <div class="flex items-center justify-between gap-gutter-sm">
-            <span id="stage-badge" class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft">Compress Stage</span>
+            <span id="stage-badge" class="font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">Compress Stage</span>
             <div class="flex items-center gap-gutter-sm">
               <span id="stage-formats" class="font-mono text-mono-sm text-on-surface-variant">PNG &middot; JPG &middot; JPEG &middot; WebP &middot; BMP &rarr; .hfcx / .jpg</span>
               <button id="stage-reset-btn" type="button" hidden class="font-label text-label-sm text-primary hover:underline">Choose another file</button>
@@ -267,7 +268,7 @@
           <label for="studio-file-input" id="studio-dropzone" class="group flex-1 min-h-[340px] bg-surface-container-low border border-dashed border-outline rounded-lg p-gutter-xl hover:border-primary hover:bg-primary-soft transition-all duration-200 flex flex-col items-center justify-center text-center gap-gutter-md cursor-pointer">
             <input id="studio-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.hfcx,.hfc" class="sr-only" />
             <img id="stage-preview-img" src="" alt="Selected preview" hidden class="max-h-48 rounded-md border border-outline-variant object-contain animate-fade-up" />
-            <div id="stage-icon-wrap" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-1">
+            <div id="stage-icon-wrap" class="w-12 h-12 rounded-full bg-primary-soft border-2 border-on-surface shadow-[2px_2px_0px_#1B1C1A] flex items-center justify-center text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-1">
               <span id="stage-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">add_photo_alternate</span>
             </div>
             <div class="flex flex-col gap-gutter-xs max-w-sm">
@@ -297,15 +298,15 @@
 
             <!-- Download & Transfer Actions directly below the image -->
             <div id="stage-actions" hidden class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-              <a id="download-result-btn" download class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+              <a id="download-result-btn" download class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary border-2 border-on-surface shadow-[2px_2px_0px_#1B1C1A] font-label text-label-lg hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all duration-state-change">
                 <span class="material-symbols-outlined text-[18px]">download</span>
                 <span id="download-result-label">Download</span>
               </a>
-              <a id="download-jpg-btn" download hidden class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors duration-state-change">
+              <a id="download-jpg-btn" download hidden class="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary-container text-on-primary-container border-2 border-on-surface shadow-[2px_2px_0px_#1B1C1A] font-label text-label-lg hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all duration-state-change">
                 <span class="material-symbols-outlined text-[18px]">image</span>
                 <span>Download JPG</span>
               </a>
-              <button id="send-to-decomp-btn" type="button" hidden class="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
+              <button id="send-to-decomp-btn" type="button" hidden class="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface-container-low border-2 border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] text-on-surface font-label text-label-lg hover:bg-primary-soft hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0px_#1B1C1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all duration-state-change">
                 <span>Send to Decompress &rarr;</span>
               </button>
             </div>
@@ -572,7 +573,7 @@
         if (isCompress) {
           workspaceHeading.textContent = 'Image Compressor';
           stageBadge.textContent = 'Compress Stage';
-          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft';
+          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]';
           stageFormats.textContent = 'PNG \u00b7 JPG \u00b7 JPEG \u00b7 WebP \u00b7 BMP \u2192 .hfcx / .jpg';
           stageIcon.textContent = 'add_photo_alternate';
           actionBtnIcon.textContent = 'compress';
@@ -581,7 +582,7 @@
         } else {
           workspaceHeading.textContent = 'Image Decompressor';
           stageBadge.textContent = 'Decompress Stage';
-          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container';
+          stageBadge.className = 'font-label text-label-sm uppercase tracking-wider px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]';
           stageFormats.textContent = '.hfcx \u00b7 .hfc \u00b7 .jpg \u00b7 .jpeg \u00b7 .webp \u2192 PNG';
           stageIcon.textContent = 'unarchive';
           actionBtnIcon.textContent = 'download';
