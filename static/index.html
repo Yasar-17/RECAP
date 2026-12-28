@@ -205,7 +205,7 @@
   <div class="min-h-screen flex flex-col">
 
     <!-- Minimal Header -->
-    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b-2 border-on-surface/80">
       <div class="w-full px-8 md:px-16 lg:px-28 xl:px-40 py-gutter-md grid grid-cols-1 md:grid-cols-3 items-center gap-gutter-md">
         <!-- Brand (Custom SVG Logo) -->
         <a href="#" class="group flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-fit">
@@ -218,11 +218,11 @@
 
         <!-- Segmented Mode Switcher (Centered) -->
         <nav aria-label="Workspace mode" class="flex items-center justify-center">
-          <div class="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-surface-container border border-outline-variant">
-            <button id="tab-compress" type="button" aria-pressed="true" class="mode-tab px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface shadow-sm transition-colors duration-state-change">
+          <div class="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-surface-container border-2 border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">
+            <button id="tab-compress" type="button" aria-pressed="true" class="mode-tab px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface border border-on-surface/80 shadow-[1px_1px_0px_#1B1C1A] transition-colors duration-state-change">
               <span class="font-label text-label-sm">Compress</span>
             </button>
-            <button id="tab-decompress" type="button" aria-pressed="false" class="mode-tab px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <button id="tab-decompress" type="button" aria-pressed="false" class="mode-tab px-4 py-1.5 rounded-full text-on-surface-variant border border-transparent hover:text-on-surface transition-colors duration-state-change">
               <span class="font-label text-label-sm">Decompress</span>
             </button>
           </div>
@@ -554,12 +554,16 @@
 
         tabCompress.classList.toggle('bg-surface-container-lowest', isCompress);
         tabCompress.classList.toggle('text-on-surface', isCompress);
-        tabCompress.classList.toggle('shadow-sm', isCompress);
+        tabCompress.classList.toggle('border-on-surface/80', isCompress);
+        tabCompress.classList.toggle('shadow-[1px_1px_0px_#1B1C1A]', isCompress);
+        tabCompress.classList.toggle('border-transparent', !isCompress);
         tabCompress.classList.toggle('text-on-surface-variant', !isCompress);
 
         tabDecompress.classList.toggle('bg-surface-container-lowest', !isCompress);
         tabDecompress.classList.toggle('text-on-surface', !isCompress);
-        tabDecompress.classList.toggle('shadow-sm', !isCompress);
+        tabDecompress.classList.toggle('border-on-surface/80', !isCompress);
+        tabDecompress.classList.toggle('shadow-[1px_1px_0px_#1B1C1A]', !isCompress);
+        tabDecompress.classList.toggle('border-transparent', isCompress);
         tabDecompress.classList.toggle('text-on-surface-variant', isCompress);
 
         panelCompress.hidden = !isCompress;
