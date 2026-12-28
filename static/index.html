@@ -396,29 +396,29 @@
       </section>
 
       <!-- Full-Width Horizontal Summary Bar -->
-      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col gap-3 animate-fade-up">
+      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-4 shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3 animate-fade-up">
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
-            <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">Results</span>
+            <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">Results</span>
             <h2 id="summary-heading" class="font-headline text-headline-md text-on-surface">Compression Summary</h2>
           </div>
-          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container px-3.5 py-0.5 rounded-full tabular-nums"></span>
+          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] px-3.5 py-0.5 rounded-full tabular-nums"></span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
             <span id="metric-label-0" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Size Reduction</span>
             <span id="metrics-flow" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
             <span id="metric-label-1" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate</span>
             <span id="metric-col-1" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
             <span id="metric-label-2" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Quality (PSNR)</span>
             <span id="metric-col-2" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
-          <div class="bg-surface-container-low border border-outline-variant rounded-md p-3 flex flex-col gap-0.5">
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
             <span id="metric-label-3" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Runtime</span>
             <span id="metric-col-3" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
           </div>
@@ -426,10 +426,10 @@
       </section>
 
       <!-- Before & After Compression Results (Showcase) -->
-      <section id="examples-section" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+      <section id="examples-section" class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-xl shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-gutter-lg">
         <header class="flex flex-wrap items-center justify-between gap-gutter-md">
           <div class="flex items-center gap-gutter-sm">
-            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-soft text-on-primary-soft border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">
               <span class="font-label text-label-sm uppercase tracking-wider">Showcase</span>
             </span>
             <h2 class="font-headline text-headline-md text-on-surface">Before &amp; After Compression Results</h2>
@@ -815,7 +815,7 @@
       // Showcase cards
       function buildShowcaseCard(item) {
         const card = document.createElement('article');
-        card.className = 'h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-primary animate-fade-up';
+        card.className = 'h-full bg-surface-container-low border-2 border-on-surface/75 shadow-[3px_3px_0px_#1B1C1A] rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md transition-all duration-200 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#1B1C1A] animate-fade-up';
         card.innerHTML = `
           <div class="flex flex-col gap-gutter-md">
             <div class="flex items-center justify-between gap-gutter-sm">
