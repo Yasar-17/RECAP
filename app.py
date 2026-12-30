@@ -12,19 +12,20 @@ import torch
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
+from PIL import Image, ImageFilter
+from skimage.metrics import structural_similarity as compare_ssim
 
 from src.codecs import (
-    arithmetic_decode,
     arithmetic_encode,
-    dictionary_decode,
     dictionary_encode,
     facsimile_decode,
     facsimile_encode,
-    huffman_decode,
     huffman_encode,
     predictive_decode,
     predictive_encode,
+    arithmetic_decode,
+    dictionary_decode,
+    huffman_decode,
 )
 from src.dl_reconstructor import SRGeneratorCNN
 
@@ -89,13 +90,36 @@ def _sr_reconstruct_pil(lr_img: Image.Image, target_w: Optional[int] = None, tar
     return out_img
 
 
-def _compute_psnr(img_a: Image.Image, img_b: Image.Image) -> float:
+def _compute_metrics(img_a: Image.Image, img_b: Image.Image) -> tuple[float, float]:
+    """Compute PSNR (dB) and SSIM [0, 1] between two RGB PIL images."""
     a = np.asarray(img_a.convert("RGB"), dtype=np.float32)
     b = np.asarray(img_b.convert("RGB"), dtype=np.float32)
     mse = float(np.mean((a - b) ** 2))
+    psnr = 99.99 if mse < 1e-10 else round(20.0 * math.log10(255.0 / math.sqrt(mse)), 2)
     if mse < 1e-10:
-        return 99.99
-    return round(20.0 * math.log10(255.0 / math.sqrt(mse)), 2)
+        ssim = 1.0
+    else:
+        win = min(7, a.shape[0], a.shape[1])
+        if win % 2 == 0:
+            win = max(3, win - 1)
+        ssim = round(float(compare_ssim(a, b, data_range=255.0, channel_axis=-1, win_size=win)), 4)
+    return psnr, ssim
+
+
+def _save_error_heatmap(img_a: Image.Image, img_b: Image.Image, out_path: Path) -> None:
+    """Generate an amplified residual error heatmap (|Original - Reconstructed|)."""
+    a = np.asarray(img_a.convert("RGB"), dtype=np.float32)
+    b = np.asarray(img_b.convert("RGB"), dtype=np.float32)
+    diff = np.mean(np.abs(a - b), axis=2)  # [0, 255]
+    # Amplify subtle differences for clear visual inspection
+    norm = np.clip((diff * 4.5) / 255.0, 0.0, 1.0)
+    # Warm high-contrast colormap: deep ink -> terracotta -> bright amber -> cream
+    r = np.clip(norm * 2.2, 0.0, 1.0)
+    g = np.clip((norm - 0.25) * 1.8, 0.0, 1.0)
+    bl = np.clip((norm - 0.65) * 2.5, 0.0, 1.0)
+    rgb = np.stack([r, g, bl], axis=-1)
+    heat_img = Image.fromarray((rgb * 255.0).round().astype(np.uint8))
+    heat_img.save(out_path, format="PNG")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -204,7 +228,7 @@ async def compress_image(
         meta = {"name": file.filename or "image", "w": w, "h": h, "scale": scale, "orig_bytes": orig_size, "quality": q, "codec": "sr_gan"}
         decoded_lr = Image.open(io.BytesIO(payload)).convert("RGB")
         recon_img = _sr_reconstruct_pil(decoded_lr, w, h) if scale == 2 else decoded_lr
-        engine_label = f"Low-Bitrate + 2x SR-GAN CNN (Q={q})"
+        engine_label = f"AI Super-Resolution (Q={q})"
 
     elif engine in ("jpeg", "progressive"):
         is_prog = engine == "progressive"
@@ -213,7 +237,7 @@ async def compress_image(
         payload = jpg_buf.getvalue()
         meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "quality": q, "codec": engine}
         recon_img = Image.open(io.BytesIO(payload)).convert("RGB")
-        engine_label = f"Progressive JPEG (Q={q})" if is_prog else f"JPEG DCT (Q={q})"
+        engine_label = f"Progressive JPEG (Q={q})" if is_prog else f"Standard JPEG (Q={q})"
 
     elif engine == "huffman":
         payload = huffman_encode(img)
@@ -231,13 +255,13 @@ async def compress_image(
         payload = dictionary_encode(img)
         meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "dictionary"}
         recon_img = img
-        engine_label = "Dictionary LZ77/DEFLATE (Lossless)"
+        engine_label = "Dictionary DEFLATE (Lossless)"
 
     elif engine == "predictive":
         payload = predictive_encode(img)
         meta = {"name": file.filename or "image", "w": w, "h": h, "orig_bytes": orig_size, "codec": "predictive"}
         recon_img = img
-        engine_label = "CALIC / JPEG-LS MED Predictive (Lossless)"
+        engine_label = "CALIC / JPEG-LS MED (Lossless)"
 
     elif engine == "facsimile":
         payload = facsimile_encode(img)
@@ -249,13 +273,16 @@ async def compress_image(
         raise HTTPException(status_code=400, detail=f"Unknown engine: {engine}")
 
     hfcx_bytes = _pack_hfcx(payload, meta)
-    psnr_db = _compute_psnr(img, recon_img)
+    psnr_db, ssim_val = _compute_metrics(img, recon_img)
 
     orig_saved_name = f"{stem}_{job_id}_orig.png"
     img.save(JOBS_DIR / orig_saved_name, format="PNG")
 
     preview_name = f"{stem}_{job_id}_recon.png"
     recon_img.save(JOBS_DIR / preview_name, format="PNG")
+
+    heatmap_name = f"{stem}_{job_id}_heatmap.png"
+    _save_error_heatmap(img, recon_img, JOBS_DIR / heatmap_name)
 
     jpg_name = f"{stem}_{job_id}.jpg"
     if engine in ("jpeg", "progressive"):
@@ -284,12 +311,14 @@ async def compress_image(
         "original_bpp": round((orig_size * 8.0) / (w * h), 3),
         "compressed_bpp": round((comp_size * 8.0) / (w * h), 3),
         "psnr_db": psnr_db,
+        "ssim": ssim_val,
         "elapsed_ms": round(elapsed_ms, 1),
         "compressed_filename": comp_name,
         "download_url": f"/jobs/{comp_name}",
         "jpg_filename": jpg_name,
         "jpg_download_url": f"/jobs/{jpg_name}",
         "preview_url": f"/jobs/{preview_name}",
+        "heatmap_url": f"/jobs/{heatmap_name}",
         "original_preview_url": f"/jobs/{orig_saved_name}",
     }
 
