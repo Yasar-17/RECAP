@@ -226,6 +226,9 @@
             <button id="tab-decompress" type="button" aria-pressed="false" class="mode-tab px-4 py-1.5 rounded-full text-on-surface-variant border border-transparent hover:text-on-surface transition-colors duration-state-change">
               <span class="font-label text-label-sm">Decompress</span>
             </button>
+            <button id="tab-analysis" type="button" aria-pressed="false" class="mode-tab px-4 py-1.5 rounded-full text-on-surface-variant border border-transparent hover:text-on-surface transition-colors duration-state-change">
+              <span class="font-label text-label-sm">Analysis</span>
+            </button>
           </div>
         </nav>
 
@@ -243,8 +246,8 @@
         <span class="font-mono text-mono-sm text-on-surface-variant">Low-Bitrate Entropy Coding &bull; GAN + CNN + 2x Super-Resolution</span>
       </div>
 
-      <!-- Focused 12-Column Split Studio -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+      <!-- Focused 12-Column Split Studio (Compress / Decompress) -->
+      <section id="studio-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
 
         <!-- Left 7 Cols: Interactive Drop & Real-Time Swipe Comparison Stage -->
         <div class="relative lg:col-span-7 bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col justify-start gap-gutter-md overflow-hidden">
@@ -454,7 +457,11 @@
 
       const tabCompress = document.getElementById('tab-compress');
       const tabDecompress = document.getElementById('tab-decompress');
+      const tabAnalysis = document.getElementById('tab-analysis');
+      const studioWorkspace = document.getElementById('studio-workspace');
+      const analysisView = document.getElementById('analysis-view');
       const workspaceHeading = document.getElementById('workspace-heading');
+      const workspaceSubtitle = workspaceHeading.nextElementSibling;
       const panelCompress = document.getElementById('panel-compress');
       const panelDecompress = document.getElementById('panel-decompress');
       const stageBadge = document.getElementById('stage-badge');
@@ -550,23 +557,36 @@
       function setMode(mode) {
         currentMode = mode;
         const isCompress = mode === 'compress';
-        tabCompress.setAttribute('aria-pressed', isCompress ? 'true' : 'false');
-        tabDecompress.setAttribute('aria-pressed', !isCompress ? 'true' : 'false');
+        const isDecompress = mode === 'decompress';
+        const isAnalysis = mode === 'analysis';
 
-        tabCompress.classList.toggle('bg-surface-container-lowest', isCompress);
-        tabCompress.classList.toggle('text-on-surface', isCompress);
-        tabCompress.classList.toggle('border-on-surface/80', isCompress);
-        tabCompress.classList.toggle('shadow-[1px_1px_0px_#1B1C1A]', isCompress);
-        tabCompress.classList.toggle('border-transparent', !isCompress);
-        tabCompress.classList.toggle('text-on-surface-variant', !isCompress);
+        [
+          [tabCompress, isCompress],
+          [tabDecompress, isDecompress],
+          [tabAnalysis, isAnalysis],
+        ].forEach(([tab, active]) => {
+          tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+          tab.classList.toggle('bg-surface-container-lowest', active);
+          tab.classList.toggle('text-on-surface', active);
+          tab.classList.toggle('border-on-surface/80', active);
+          tab.classList.toggle('shadow-[1px_1px_0px_#1B1C1A]', active);
+          tab.classList.toggle('border-transparent', !active);
+          tab.classList.toggle('text-on-surface-variant', !active);
+        });
 
-        tabDecompress.classList.toggle('bg-surface-container-lowest', !isCompress);
-        tabDecompress.classList.toggle('text-on-surface', !isCompress);
-        tabDecompress.classList.toggle('border-on-surface/80', !isCompress);
-        tabDecompress.classList.toggle('shadow-[1px_1px_0px_#1B1C1A]', !isCompress);
-        tabDecompress.classList.toggle('border-transparent', isCompress);
-        tabDecompress.classList.toggle('text-on-surface-variant', isCompress);
+        studioWorkspace.hidden = isAnalysis;
+        analysisView.hidden = !isAnalysis;
+        if (isAnalysis) {
+          workspaceHeading.textContent = 'Compression Analysis';
+          workspaceSubtitle.textContent = 'Rate-Distortion Benchmark \u2022 Classical Codecs vs. AI SR-GAN';
+          metricsBox.hidden = true;
+          if (selectedFile) {
+            document.getElementById('bench-source-label').textContent = `Ready to benchmark: ${selectedFile.name} (${fmtBytes(selectedFile.size)})`;
+          }
+          return;
+        }
 
+        workspaceSubtitle.textContent = 'Low-Bitrate Entropy Coding \u2022 GAN + CNN + 2x Super-Resolution';
         panelCompress.hidden = !isCompress;
         panelDecompress.hidden = isCompress;
 
@@ -594,6 +614,7 @@
 
       tabCompress.addEventListener('click', () => setMode('compress'));
       tabDecompress.addEventListener('click', () => setMode('decompress'));
+      tabAnalysis.addEventListener('click', () => setMode('analysis'));
 
       // Engine radio card highlight
       function getSelectedEngine() {
