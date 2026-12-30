@@ -454,6 +454,72 @@
         </div>
       </section>
 
+      <!-- Analysis & Multi-Codec Benchmark View (Hidden until Analysis tab selected) -->
+      <section id="analysis-view" hidden class="flex flex-col gap-gutter-lg animate-fade-up">
+        <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary-soft text-on-primary-soft border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">Benchmark</span>
+              <h2 class="font-headline text-headline-md text-on-surface">Classical Codecs vs. AI SR-GAN</h2>
+            </div>
+            <p id="bench-source-label" class="font-body text-body-sm text-on-surface-variant">Select an image in Compress or upload one here to benchmark all 8 compression methods.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-low border-2 border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] font-label text-label-sm hover:bg-primary-soft">
+              <span class="material-symbols-outlined text-[16px]">upload_file</span>
+              <span>Pick Image</span>
+              <input id="bench-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden />
+            </label>
+            <button id="run-benchmark-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary-container text-on-primary-container border-2 border-on-surface shadow-[2px_2px_0px_#1B1C1A] font-label text-label-sm hover:bg-primary hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0px_#1B1C1A] transition-all">
+              <span id="bench-btn-icon" class="material-symbols-outlined text-[16px]">analytics</span>
+              <span id="bench-btn-label">Run 8-Codec Benchmark</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="bench-error" hidden class="font-body text-body-sm text-on-error-container bg-error-container border border-on-surface rounded-md px-4 py-2 text-center"></p>
+
+        <div id="bench-results-wrap" hidden class="flex flex-col gap-gutter-lg">
+          <!-- Charts Row: Rate-Distortion + Entropy Histogram -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-headline text-title-md text-on-surface">Rate-Distortion Comparison (bpp vs. PSNR)</h3>
+                <span id="bench-res-pill" class="font-mono text-mono-sm text-on-surface-variant"></span>
+              </div>
+              <svg id="rd-chart-svg" viewBox="0 0 520 240" class="w-full h-56 bg-surface-container-low border border-outline-variant rounded-md"></svg>
+            </div>
+
+            <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-headline text-title-md text-on-surface">Entropy &amp; Prediction Histogram</h3>
+                <span id="entropy-pill" class="font-mono text-mono-sm text-secondary font-semibold"></span>
+              </div>
+              <svg id="hist-chart-svg" viewBox="0 0 520 240" class="w-full h-56 bg-surface-container-low border border-outline-variant rounded-md"></svg>
+            </div>
+          </div>
+
+          <!-- Comparison Table -->
+          <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b-2 border-on-surface/80 font-mono text-mono-sm text-on-surface-variant uppercase">
+                  <th class="py-2 pr-3">Method</th>
+                  <th class="py-2 pr-3">Category</th>
+                  <th class="py-2 pr-3">Size</th>
+                  <th class="py-2 pr-3">Reduction</th>
+                  <th class="py-2 pr-3">bpp</th>
+                  <th class="py-2 pr-3">PSNR</th>
+                  <th class="py-2 pr-3">SSIM</th>
+                  <th class="py-2">Time</th>
+                </tr>
+              </thead>
+              <tbody id="bench-table-body" class="font-mono text-body-sm divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- Before & After Compression Results (Showcase) -->
       <section id="examples-section" class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-xl shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-gutter-lg">
         <header class="flex flex-wrap items-center justify-between gap-gutter-md">
@@ -1011,6 +1077,111 @@
       });
 
       // Showcase cards
+      // Analysis Benchmark & SVG Charts
+      const benchFileInput = document.getElementById('bench-file-input');
+      const runBenchBtn = document.getElementById('run-benchmark-btn');
+      const benchBtnIcon = document.getElementById('bench-btn-icon');
+      const benchBtnLabel = document.getElementById('bench-btn-label');
+      const benchError = document.getElementById('bench-error');
+      const benchResultsWrap = document.getElementById('bench-results-wrap');
+      let benchFile = null;
+
+      benchFileInput.addEventListener('change', () => {
+        if (benchFileInput.files && benchFileInput.files[0]) {
+          benchFile = benchFileInput.files[0];
+          document.getElementById('bench-source-label').textContent = `Selected: ${benchFile.name} (${fmtBytes(benchFile.size)})`;
+        }
+      });
+
+      function renderRdChart(results) {
+        const svg = document.getElementById('rd-chart-svg');
+        const W = 520, H = 240, padL = 48, padR = 20, padT = 20, padB = 34;
+        const maxBpp = Math.max(...results.map((r) => r.bpp), 1);
+        const maxPsnr = 105;
+        let html = `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#8B8983" stroke-width="1.5"/>`;
+        html += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#8B8983" stroke-width="1.5"/>`;
+        html += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#5C5B57" font-family="monospace">Bitrate (bpp) &rarr;</text>`;
+        html += `<text x="14" y="${H / 2}" text-anchor="middle" font-size="11" fill="#5C5B57" font-family="monospace" transform="rotate(-90 14 ${H / 2})">PSNR (dB)</text>`;
+
+        results.forEach((r) => {
+          const x = padL + (r.bpp / maxBpp) * (W - padL - padR);
+          const y = H - padB - (Math.min(r.psnr_db, 100) / maxPsnr) * (H - padT - padB);
+          const color = r.key === 'sr_gan' ? '#C2410C' : (r.lossless ? '#3E6A00' : '#5C5B57');
+          const rad = r.key === 'sr_gan' ? 7 : 5;
+          html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="${color}" stroke="#1B1C1A" stroke-width="1.5"/>`;
+          html += `<text x="${(x + 7).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="10" fill="#1B1C1A" font-family="monospace">${r.key}</text>`;
+        });
+        svg.innerHTML = html;
+      }
+
+      function renderHistChart(hist) {
+        const svg = document.getElementById('hist-chart-svg');
+        const W = 520, H = 240, padL = 24, padR = 16, padT = 20, padB = 28;
+        const n = hist.raw_hist.length;
+        const barW = (W - padL - padR) / n;
+        let html = `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#8B8983" stroke-width="1.5"/>`;
+        for (let i = 0; i < n; i++) {
+          const x = padL + i * barW;
+          const hRaw = hist.raw_hist[i] * (H - padT - padB);
+          const hRes = hist.residual_hist[i] * (H - padT - padB);
+          html += `<rect x="${x.toFixed(1)}" y="${(H - padB - hRaw).toFixed(1)}" width="${(barW * 0.45).toFixed(1)}" height="${hRaw.toFixed(1)}" fill="#8B8983" opacity="0.65"/>`;
+          html += `<rect x="${(x + barW * 0.45).toFixed(1)}" y="${(H - padB - hRes).toFixed(1)}" width="${(barW * 0.45).toFixed(1)}" height="${hRes.toFixed(1)}" fill="#C2410C" opacity="0.85"/>`;
+        }
+        html += `<text x="${padL}" y="${H - 8}" font-size="10" fill="#5C5B57" font-family="monospace">Gray: Raw Pixels | Terracotta: DPCM Residuals (peaked at 0)</text>`;
+        svg.innerHTML = html;
+        document.getElementById('entropy-pill').textContent = `H(raw)=${hist.raw_entropy} -> H(res)=${hist.residual_entropy} bits`;
+      }
+
+      runBenchBtn.addEventListener('click', async () => {
+        const targetFile = benchFile || selectedFile;
+        if (!targetFile) {
+          benchError.textContent = 'Please select an image first (using Pick Image or in the Compress tab).';
+          benchError.hidden = false;
+          return;
+        }
+        benchError.hidden = true;
+        runBenchBtn.disabled = true;
+        benchBtnIcon.textContent = 'progress_activity';
+        benchBtnIcon.classList.add('animate-spin');
+        benchBtnLabel.textContent = 'Benchmarking 8 Codecs...';
+
+        try {
+          const fd = new FormData();
+          fd.append('file', targetFile);
+          fd.append('quality', slider.value);
+          const res = await fetch('/api/benchmark', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Benchmark failed');
+
+          document.getElementById('bench-res-pill').textContent = `${data.bench_width}x${data.bench_height} (${fmtBytes(data.reference_png_bytes)} PNG)`;
+          renderRdChart(data.results);
+          renderHistChart(data.histograms);
+
+          const tbody = document.getElementById('bench-table-body');
+          tbody.innerHTML = data.results.map((r) => `
+            <tr class="${r.key === 'sr_gan' ? 'bg-primary-soft/60 font-semibold' : ''}">
+              <td class="py-2 pr-3 text-on-surface">${r.name}</td>
+              <td class="py-2 pr-3 text-on-surface-variant">${r.category}</td>
+              <td class="py-2 pr-3 tabular-nums">${fmtBytes(r.compressed_bytes)}</td>
+              <td class="py-2 pr-3 tabular-nums text-secondary">${r.reduction_percent}%</td>
+              <td class="py-2 pr-3 tabular-nums">${r.bpp}</td>
+              <td class="py-2 pr-3 tabular-nums">${r.psnr_db} dB</td>
+              <td class="py-2 pr-3 tabular-nums">${r.ssim}</td>
+              <td class="py-2 tabular-nums">${r.elapsed_ms} ms</td>
+            </tr>
+          `).join('');
+          benchResultsWrap.hidden = false;
+        } catch (err) {
+          benchError.textContent = err.message;
+          benchError.hidden = false;
+        } finally {
+          runBenchBtn.disabled = false;
+          benchBtnIcon.classList.remove('animate-spin');
+          benchBtnIcon.textContent = 'analytics';
+          benchBtnLabel.textContent = 'Run 8-Codec Benchmark';
+        }
+      });
+
       function buildShowcaseCard(item) {
         const card = document.createElement('article');
         card.className = 'h-full bg-surface-container-low border-2 border-on-surface/75 shadow-[3px_3px_0px_#1B1C1A] rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md transition-all duration-200 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0px_#1B1C1A] animate-fade-up';
