@@ -480,6 +480,18 @@
         <p id="bench-error" hidden class="font-body text-body-sm text-on-error-container bg-error-container border border-on-surface rounded-md px-4 py-2 text-center"></p>
 
         <div id="bench-results-wrap" hidden class="flex flex-col gap-gutter-lg">
+          <!-- Live Pipeline & Model Inspector -->
+          <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">Architecture</span>
+                <h3 class="font-headline text-title-md text-on-surface">Live Pipeline &amp; Model Inspector</h3>
+              </div>
+              <span id="pipeline-params-pill" class="font-mono text-mono-sm text-primary font-semibold">-</span>
+            </div>
+            <div id="pipeline-flow" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch"></div>
+          </div>
+
           <!-- Charts Row: Rate-Distortion + Entropy Histogram -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
             <div class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-gutter-lg shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3">
@@ -1154,6 +1166,23 @@
           if (!res.ok) throw new Error(data.detail || 'Benchmark failed');
 
           document.getElementById('bench-res-pill').textContent = `${data.bench_width}x${data.bench_height} (${fmtBytes(data.reference_png_bytes)} PNG)`;
+          const ow = data.orig_width || data.bench_width;
+          const oh = data.orig_height || data.bench_height;
+          const lrw = Math.max(1, Math.floor(ow / 2));
+          const lrh = Math.max(1, Math.floor(oh / 2));
+          document.getElementById('pipeline-params-pill').textContent = `${(data.sr_params || 0).toLocaleString()} params · 4 ResBlocks + PixelShuffle(2x)`;
+          document.getElementById('pipeline-flow').innerHTML = [
+            { step: '1. Input Image', shape: `(1, 3, ${oh}, ${ow})`, desc: 'Original RGB tensor', bg: 'bg-surface-container-low' },
+            { step: '2. 2x Downscale + Entropy', shape: `(1, 3, ${lrh}, ${lrw})`, desc: 'Arithmetic / Range coded .hfcx', bg: 'bg-surface-container-low' },
+            { step: '3. SRGeneratorCNN', shape: `(1, 48, ${lrh}, ${lrw})`, desc: 'Conv head + 4 ResBlocks + PatchGAN', bg: 'bg-primary-soft/60' },
+            { step: '4. 2x PixelShuffle Out', shape: `(1, 3, ${oh}, ${ow})`, desc: 'Bicubic skip + recovered details', bg: 'bg-secondary-container/70' },
+          ].map((s) => `
+            <div class="${s.bg} border-2 border-on-surface/75 rounded-md p-3 flex flex-col justify-between gap-1">
+              <span class="font-label text-label-sm font-bold text-on-surface">${s.step}</span>
+              <span class="font-mono text-mono-sm text-primary font-semibold">${s.shape}</span>
+              <span class="font-body text-body-sm text-on-surface-variant">${s.desc}</span>
+            </div>
+          `).join('');
           renderRdChart(data.results);
           renderHistChart(data.histograms);
 
