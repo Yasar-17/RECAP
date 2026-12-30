@@ -422,32 +422,34 @@
         </aside>
       </section>
 
-      <!-- Full-Width Horizontal Summary Bar -->
-      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-4 shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-3 animate-fade-up">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <!-- Full-Width Horizontal Graph Summary -->
+      <section id="studio-metrics-box" hidden class="bg-surface-container-lowest border-2 border-on-surface/80 rounded-xl p-5 shadow-[4px_4px_0px_#1B1C1A] flex flex-col gap-4 animate-fade-up">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-3">
           <div class="flex items-center gap-gutter-sm">
             <span class="font-label text-label-sm uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A]">Results</span>
             <h2 id="summary-heading" class="font-headline text-headline-md text-on-surface">Compression Summary</h2>
           </div>
-          <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] px-3.5 py-0.5 rounded-full tabular-nums"></span>
+          <div class="flex items-center gap-2">
+            <span id="metric-col-3" class="font-mono text-mono-sm text-on-surface-variant bg-surface-container-low border border-on-surface/75 px-2.5 py-1 rounded-full tabular-nums">-</span>
+            <span id="metrics-badge" class="font-mono text-mono-lg text-on-secondary-container bg-secondary-container border border-on-surface/80 shadow-[2px_2px_0px_#1B1C1A] px-3.5 py-0.5 rounded-full tabular-nums"></span>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
-            <span id="metric-label-0" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Size Reduction</span>
-            <span id="metrics-flow" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-lg p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span id="metric-label-0" class="font-label text-label-sm font-bold text-on-surface uppercase tracking-wider">Size Comparison</span>
+              <span id="metrics-flow" class="font-mono text-mono-sm font-semibold text-on-surface tabular-nums">-</span>
+            </div>
+            <svg id="summary-size-svg" viewBox="0 0 420 92" class="w-full h-24"></svg>
           </div>
-          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
-            <span id="metric-label-1" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Bitrate</span>
-            <span id="metric-col-1" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
-          </div>
-          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
-            <span id="metric-label-2" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Quality (PSNR)</span>
-            <span id="metric-col-2" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
-          </div>
-          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-md p-3 flex flex-col gap-0.5">
-            <span id="metric-label-3" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Runtime</span>
-            <span id="metric-col-3" class="font-mono text-mono-lg text-on-surface tabular-nums">-</span>
+
+          <div class="bg-surface-container-low border-2 border-on-surface/75 rounded-lg p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span id="metric-label-1" class="font-label text-label-sm font-bold text-on-surface uppercase tracking-wider">Quality &amp; Bitrate</span>
+              <span id="metric-col-1" class="font-mono text-mono-sm font-semibold text-primary tabular-nums">-</span>
+            </div>
+            <svg id="summary-quality-svg" viewBox="0 0 420 92" class="w-full h-24"></svg>
           </div>
         </div>
       </section>
@@ -528,7 +530,8 @@
       const summaryHeading = document.getElementById('summary-heading');
       const metricLabel0 = document.getElementById('metric-label-0');
       const metricLabel1 = document.getElementById('metric-label-1');
-      const metricLabel2 = document.getElementById('metric-label-2');
+      const summarySizeSvg = document.getElementById('summary-size-svg');
+      const summaryQualitySvg = document.getElementById('summary-quality-svg');
       const metricsBox = document.getElementById('studio-metrics-box');
       const stageActions = document.getElementById('stage-actions');
       const downloadBtn = document.getElementById('download-result-btn');
@@ -569,6 +572,37 @@
       compareStage.addEventListener('pointerup', () => { isDragging = false; });
       compareStage.addEventListener('pointercancel', () => { isDragging = false; });
       compareRange.addEventListener('input', () => setComparePosition(Number(compareRange.value)));
+
+      function renderSummaryGraphs({ labelA, bytesA, colorA, labelB, bytesB, colorB, barsRight }) {
+        const maxB = Math.max(bytesA, bytesB, 1);
+        const maxW = 245;
+        const wA = Math.max(10, (bytesA / maxB) * maxW);
+        const wB = Math.max(10, (bytesB / maxB) * maxW);
+        summarySizeSvg.innerHTML = `
+          <text x="0" y="19" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${labelA}</text>
+          <rect x="92" y="6" width="${wA.toFixed(1)}" height="20" rx="4" fill="${colorA}" stroke="#1B1C1A" stroke-width="1.5"/>
+          <text x="${(98 + wA).toFixed(1)}" y="20" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${fmtBytes(bytesA)}</text>
+
+          <text x="0" y="55" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${labelB}</text>
+          <rect x="92" y="42" width="${wB.toFixed(1)}" height="20" rx="4" fill="${colorB}" stroke="#1B1C1A" stroke-width="1.5"/>
+          <text x="${(98 + wB).toFixed(1)}" y="56" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${fmtBytes(bytesB)}</text>
+
+          <line x1="92" y1="74" x2="${92 + maxW}" y2="74" stroke="#8B8983" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="92" y="88" font-size="10" fill="#5C5B57" font-family="monospace">0 B</text>
+          <text x="${92 + maxW}" y="88" text-anchor="end" font-size="10" fill="#5C5B57" font-family="monospace">${fmtBytes(maxB)}</text>
+        `;
+
+        summaryQualitySvg.innerHTML = barsRight.map((b, idx) => {
+          const y = idx * 32 + 6;
+          const fillW = Math.max(6, Math.min(1, b.pct) * 235);
+          return `
+            <text x="0" y="${y + 14}" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${b.label}</text>
+            <rect x="85" y="${y}" width="235" height="20" rx="4" fill="#EFEEEA" stroke="#1B1C1A" stroke-width="1.5"/>
+            <rect x="85" y="${y}" width="${fillW.toFixed(1)}" height="20" rx="4" fill="${b.color}" stroke="#1B1C1A" stroke-width="1.5"/>
+            <text x="328" y="${y + 14}" font-size="11" font-weight="700" fill="#1B1C1A" font-family="monospace">${b.value}</text>
+          `;
+        }).join('');
+      }
 
       function resetStage() {
         selectedFile = null;
@@ -857,14 +891,26 @@
             stageResetBtn.hidden = false;
 
             summaryHeading.textContent = 'Compression Summary';
-            metricLabel0.textContent = 'Size Reduction';
-            metricLabel1.textContent = 'Bitrate';
-            metricLabel2.textContent = 'Quality (PSNR)';
+            metricLabel0.textContent = 'Size Comparison';
+            metricLabel1.textContent = 'Quality & Bitrate';
             document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.original_bytes)} &rarr; ${fmtBytes(data.compressed_bytes)}`;
             document.getElementById('metrics-badge').textContent = `-${data.reduction_percent}%`;
-            document.getElementById('metric-col-1').textContent = `${data.compressed_bpp} bpp`;
-            document.getElementById('metric-col-2').textContent = data.psnr_db ? `${data.psnr_db} dB` : `${data.ratio}x`;
+            document.getElementById('metric-col-1').textContent = `${data.compressed_bpp} bpp (${data.ratio}x)`;
             document.getElementById('metric-col-3').textContent = `${data.elapsed_ms} ms`;
+
+            renderSummaryGraphs({
+              labelA: 'Original',
+              bytesA: data.original_bytes,
+              colorA: '#D5D2CA',
+              labelB: 'Compressed',
+              bytesB: data.compressed_bytes,
+              colorB: '#3E6A00',
+              barsRight: [
+                { label: 'PSNR', pct: Math.min(data.psnr_db || 0, 50) / 50, value: `${data.psnr_db || 0} dB`, color: '#C2410C' },
+                { label: 'SSIM', pct: data.ssim || 0, value: `${((data.ssim || 0) * 100).toFixed(1)}%`, color: '#3E6A00' },
+                { label: 'Bitrate', pct: Math.min(data.compressed_bpp || 0, 8) / 8, value: `${data.compressed_bpp} bpp`, color: '#F59E0B' },
+              ],
+            });
 
             downloadBtn.href = data.download_url;
             downloadBtn.download = data.compressed_filename;
@@ -912,14 +958,26 @@
             stageResetBtn.hidden = false;
 
             summaryHeading.textContent = 'Decompression Summary';
-            metricLabel0.textContent = 'Output Size';
-            metricLabel1.textContent = 'Dimensions';
-            metricLabel2.textContent = 'Original Size';
+            metricLabel0.textContent = 'Size Restoration';
+            metricLabel1.textContent = 'Output Resolution';
             document.getElementById('metrics-flow').innerHTML = `${fmtBytes(data.compressed_bytes)} &rarr; ${fmtBytes(data.decompressed_bytes)}`;
             document.getElementById('metrics-badge').textContent = `${data.width}x${data.height}`;
-            document.getElementById('metric-col-1').textContent = `${data.width}x${data.height}`;
-            document.getElementById('metric-col-2').textContent = data.original_bytes ? fmtBytes(data.original_bytes) : 'Restored';
+            document.getElementById('metric-col-1').textContent = `${data.width}x${data.height} px`;
             document.getElementById('metric-col-3').textContent = `${data.elapsed_ms} ms`;
+
+            renderSummaryGraphs({
+              labelA: 'Compressed',
+              bytesA: data.compressed_bytes,
+              colorA: '#C2410C',
+              labelB: 'Restored PNG',
+              bytesB: data.decompressed_bytes,
+              colorB: '#3E6A00',
+              barsRight: [
+                { label: 'Width', pct: Math.min(data.width, 2500) / 2500, value: `${data.width} px`, color: '#3E6A00' },
+                { label: 'Height', pct: Math.min(data.height, 2500) / 2500, value: `${data.height} px`, color: '#C2410C' },
+                { label: 'Original', pct: data.original_bytes ? Math.min(data.decompressed_bytes / data.original_bytes, 1) : 1, value: data.original_bytes ? fmtBytes(data.original_bytes) : 'Restored', color: '#F59E0B' },
+              ],
+            });
 
             downloadBtn.href = data.download_url;
             downloadBtn.download = data.decompressed_filename;
