@@ -357,6 +357,124 @@ async def compress_image(
     }
 
 
+@app.post("/api/benchmark")
+async def benchmark_all_codecs(
+    file: UploadFile = File(...),
+    quality: int = Form(25),
+):
+    """
+    Run all Unit I & II syllabus codecs + AI SR-GAN on the uploaded image
+    (downscaled to max 256px if larger so pure-Python entropy coders finish in <1.5s)
+    and return Rate-Distortion metrics + Shannon entropy histograms.
+    """
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Empty file uploaded.")
+
+    try:
+        orig_img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}")
+
+    # Normalize benchmark canvas to max 256px for sub-second 8-codec comparison
+    bw, bh = orig_img.size
+    if max(bw, bh) > 256:
+        scale_f = 256.0 / max(bw, bh)
+        bw, bh = max(64, int(bw * scale_f)), max(64, int(bh * scale_f))
+        bench_img = orig_img.resize((bw, bh), Image.BICUBIC)
+    else:
+        bench_img = orig_img
+
+    ref_buf = io.BytesIO()
+    bench_img.save(ref_buf, format="PNG")
+    ref_bytes = len(ref_buf.getvalue())
+    q = max(5, min(95, int(quality)))
+    histograms = _compute_entropy_histograms(bench_img)
+
+    results = []
+
+    def record(key: str, name: str, category: str, lossless: bool, payload_len: int, recon: Image.Image, ms: float):
+        psnr, ssim = _compute_metrics(bench_img, recon)
+        bpp = round((payload_len * 8.0) / (bw * bh), 3)
+        red = round((1.0 - payload_len / ref_bytes) * 100.0, 1)
+        results.append(
+            {
+                "key": key,
+                "name": name,
+                "category": category,
+                "lossless": lossless,
+                "compressed_bytes": payload_len,
+                "reduction_percent": red,
+                "ratio": round(ref_bytes / max(payload_len, 1), 2),
+                "bpp": bpp,
+                "psnr_db": psnr,
+                "ssim": ssim,
+                "elapsed_ms": round(ms, 1),
+            }
+        )
+
+    # 1. AI Super-Resolution (SR-GAN)
+    t0 = time.perf_counter()
+    lr = bench_img.resize((max(1, bw // 2), max(1, bh // 2)), Image.BICUBIC)
+    wb = io.BytesIO()
+    lr.save(wb, format="WEBP", quality=q, method=4)
+    sr_recon = _sr_reconstruct_pil(Image.open(io.BytesIO(wb.getvalue())).convert("RGB"), bw, bh)
+    record("sr_gan", f"AI SR-GAN (Q={q})", "AI Innovation", False, len(wb.getvalue()) + 64, sr_recon, (time.perf_counter() - t0) * 1000)
+
+    # 2. Standard JPEG
+    t0 = time.perf_counter()
+    jb = io.BytesIO()
+    bench_img.save(jb, format="JPEG", quality=q, optimize=True)
+    record("jpeg", f"JPEG DCT (Q={q})", "Classical (Lossy)", False, len(jb.getvalue()), Image.open(io.BytesIO(jb.getvalue())).convert("RGB"), (time.perf_counter() - t0) * 1000)
+
+    # 3. Progressive JPEG
+    t0 = time.perf_counter()
+    pb = io.BytesIO()
+    bench_img.save(pb, format="JPEG", quality=q, progressive=True, optimize=True)
+    record("progressive", f"Progressive JPEG (Q={q})", "Classical (Progressive)", False, len(pb.getvalue()), Image.open(io.BytesIO(pb.getvalue())).convert("RGB"), (time.perf_counter() - t0) * 1000)
+
+    # 4. CALIC / JPEG-LS Predictive
+    t0 = time.perf_counter()
+    pred_bytes = predictive_encode(bench_img)
+    record("predictive", "CALIC / JPEG-LS MED", "Predictive (Lossless)", True, len(pred_bytes), bench_img, (time.perf_counter() - t0) * 1000)
+
+    # 5. Canonical Huffman
+    t0 = time.perf_counter()
+    huff_bytes = huffman_encode(bench_img)
+    record("huffman", "Huffman Coding", "Entropy (Lossless)", True, len(huff_bytes), bench_img, (time.perf_counter() - t0) * 1000)
+
+    # 6. Arithmetic Coding
+    t0 = time.perf_counter()
+    arith_bytes = arithmetic_encode(bench_img)
+    record("arithmetic", "Arithmetic Coding", "Entropy (Lossless)", True, len(arith_bytes), bench_img, (time.perf_counter() - t0) * 1000)
+
+    # 7. Dictionary DEFLATE
+    t0 = time.perf_counter()
+    dict_bytes = dictionary_encode(bench_img)
+    record("dictionary", "Dictionary (DEFLATE)", "Dictionary (Lossless)", True, len(dict_bytes), bench_img, (time.perf_counter() - t0) * 1000)
+
+    # 8. Facsimile 1-bit RLE
+    t0 = time.perf_counter()
+    fax_bytes = facsimile_encode(bench_img)
+    record("facsimile", "Facsimile 1-bit RLE", "Bi-level (Fax RLE)", False, len(fax_bytes), facsimile_decode(fax_bytes), (time.perf_counter() - t0) * 1000)
+
+    sr_model = _get_sr_model()
+    sr_params = sum(p.numel() for p in sr_model.parameters())
+
+    return {
+        "filename": file.filename,
+        "orig_width": orig_img.size[0],
+        "orig_height": orig_img.size[1],
+        "bench_width": bw,
+        "bench_height": bh,
+        "reference_png_bytes": ref_bytes,
+        "quality": q,
+        "sr_params": sr_params,
+        "histograms": histograms,
+        "results": results,
+    }
+
+
 @app.post("/api/decompress")
 async def decompress_image(file: UploadFile = File(...)):
     t0 = time.perf_counter()
