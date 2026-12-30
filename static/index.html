@@ -282,10 +282,18 @@
 
           <!-- Real-Time Swipe Comparison Slider (shown after Compress or Decompress) -->
           <div id="compare-container" hidden class="flex flex-col gap-gutter-sm animate-fade-up">
-            <div class="flex items-center justify-between px-1">
-              <span class="font-headline text-title-md font-bold text-on-surface">Before</span>
-              <span class="font-headline text-title-md font-bold text-on-surface">After</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+              <span id="diag-left-word" class="font-headline text-title-md font-bold text-on-surface">Before</span>
+              <!-- Visual Diagnostics Toolbar -->
+              <div id="diag-toolbar" hidden class="inline-flex items-center gap-1 p-0.5 rounded-full bg-surface-container border border-on-surface/75">
+                <button type="button" data-diag="swipe" class="diag-btn px-2.5 py-0.5 rounded-full bg-surface-container-lowest text-on-surface font-label text-label-sm border border-on-surface/75">Swipe</button>
+                <button type="button" data-diag="heatmap" class="diag-btn px-2.5 py-0.5 rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm">Heatmap</button>
+                <button type="button" id="loupe-toggle-btn" class="px-2.5 py-0.5 rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm">4&times; Loupe</button>
+                <button type="button" id="prog-sim-btn" class="px-2.5 py-0.5 rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm">Progressive</button>
+              </div>
+              <span id="diag-right-word" class="font-headline text-title-md font-bold text-on-surface">After</span>
             </div>
+
             <div id="compare-stage" class="compare-stage group">
               <img id="compare-before-img" src="" alt="Before image" />
               <div id="compare-after-layer" class="compare-after-layer">
@@ -294,6 +302,22 @@
               <div id="compare-divider" class="compare-divider"></div>
               <div id="compare-handle" class="compare-handle">
                 <span class="material-symbols-outlined text-[20px]">compare_arrows</span>
+              </div>
+              <!-- 4x Synchronized Zoom Loupe -->
+              <div id="zoom-loupe" hidden class="pointer-events-none absolute z-20 w-36 h-36 rounded-full border-2 border-on-surface shadow-[3px_3px_0px_#1B1C1A] overflow-hidden bg-surface-container-lowest grid grid-cols-2">
+                <div id="loupe-before" class="h-full border-r border-on-surface bg-no-repeat"></div>
+                <div id="loupe-after" class="h-full bg-no-repeat"></div>
+              </div>
+              <!-- Progressive Scan Indicator -->
+              <div id="prog-badge" hidden class="pointer-events-none absolute bottom-3 left-3 z-20 font-mono text-mono-sm bg-surface-container-lowest/95 border border-on-surface px-2.5 py-1 rounded-full shadow-[2px_2px_0px_#1B1C1A]"></div>
+            </div>
+
+            <!-- Heatmap View (toggled via Heatmap pill) -->
+            <div id="heatmap-stage" hidden class="relative w-full overflow-hidden rounded-xl border-2 border-on-surface shadow-[3px_3px_0px_#1B1C1A] bg-surface-container-low">
+              <img id="heatmap-img" src="" alt="Residual error heatmap" class="w-full h-auto block object-cover" />
+              <div class="flex items-center justify-between px-3 py-1.5 bg-surface-container-lowest border-t border-outline-variant font-mono text-mono-sm text-on-surface-variant">
+                <span>Residual Error Map (|Original &minus; Reconstructed| &times; 4.5)</span>
+                <span>Dark = Exact &bull; Bright = Edge Delta</span>
               </div>
             </div>
 
@@ -484,6 +508,18 @@
       const compareRange = document.getElementById('compare-range');
       const processingOverlay = document.getElementById('stage-processing-overlay');
       const processingText = document.getElementById('stage-processing-text');
+      const diagToolbar = document.getElementById('diag-toolbar');
+      const heatmapStage = document.getElementById('heatmap-stage');
+      const heatmapImg = document.getElementById('heatmap-img');
+      const diagLeftWord = document.getElementById('diag-left-word');
+      const diagRightWord = document.getElementById('diag-right-word');
+      const zoomLoupe = document.getElementById('zoom-loupe');
+      const loupeBefore = document.getElementById('loupe-before');
+      const loupeAfter = document.getElementById('loupe-after');
+      const loupeToggleBtn = document.getElementById('loupe-toggle-btn');
+      const progSimBtn = document.getElementById('prog-sim-btn');
+      const progBadge = document.getElementById('prog-badge');
+      let loupeEnabled = false;
 
       const actionBtn = document.getElementById('studio-action-btn');
       const actionBtnIcon = document.getElementById('action-btn-icon');
@@ -553,6 +589,84 @@
       }
 
       stageResetBtn.addEventListener('click', resetStage);
+
+      function setDiagMode(diag) {
+        const isHeat = diag === 'heatmap';
+        compareStage.hidden = isHeat;
+        compareRange.hidden = isHeat;
+        heatmapStage.hidden = !isHeat;
+        diagLeftWord.textContent = isHeat ? 'Error Map' : 'Before';
+        diagRightWord.textContent = isHeat ? 'Residuals' : 'After';
+        document.querySelectorAll('.diag-btn').forEach((b) => {
+          const active = b.dataset.diag === diag;
+          b.classList.toggle('bg-surface-container-lowest', active);
+          b.classList.toggle('text-on-surface', active);
+          b.classList.toggle('border', active);
+          b.classList.toggle('border-on-surface/75', active);
+          b.classList.toggle('text-on-surface-variant', !active);
+        });
+      }
+
+      document.querySelectorAll('.diag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setDiagMode(btn.dataset.diag));
+      });
+
+      loupeToggleBtn.addEventListener('click', () => {
+        loupeEnabled = !loupeEnabled;
+        loupeToggleBtn.classList.toggle('bg-surface-container-lowest', loupeEnabled);
+        loupeToggleBtn.classList.toggle('text-on-surface', loupeEnabled);
+        loupeToggleBtn.classList.toggle('border', loupeEnabled);
+        loupeToggleBtn.classList.toggle('border-on-surface/75', loupeEnabled);
+        if (!loupeEnabled) zoomLoupe.hidden = true;
+      });
+
+      compareStage.addEventListener('pointermove', (e) => {
+        if (isDragging) updateFromPointer(e.clientX);
+        if (!loupeEnabled || compareStage.hidden) return;
+        const rect = compareStage.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+          zoomLoupe.hidden = true;
+          return;
+        }
+        zoomLoupe.hidden = false;
+        zoomLoupe.style.left = `${Math.max(0, Math.min(rect.width - 144, x - 72))}px`;
+        zoomLoupe.style.top = `${Math.max(0, Math.min(rect.height - 144, y - 72))}px`;
+        const zoom = 4;
+        const bgW = rect.width * zoom;
+        const bgH = rect.height * zoom;
+        const posX = -(x * zoom - 36);
+        const posY = -(y * zoom - 72);
+        loupeBefore.style.backgroundImage = `url('${compareBeforeImg.src}')`;
+        loupeBefore.style.backgroundSize = `${bgW}px ${bgH}px`;
+        loupeBefore.style.backgroundPosition = `${posX}px ${posY}px`;
+        loupeAfter.style.backgroundImage = `url('${compareAfterImg.src}')`;
+        loupeAfter.style.backgroundSize = `${bgW}px ${bgH}px`;
+        loupeAfter.style.backgroundPosition = `${posX}px ${posY}px`;
+      });
+      compareStage.addEventListener('pointerleave', () => { zoomLoupe.hidden = true; });
+
+      progSimBtn.addEventListener('click', () => {
+        setDiagMode('swipe');
+        setComparePosition(0);
+        const passes = [
+          { blur: '14px', label: 'Scan 1/4 \u2022 DC Coefficients (12%)' },
+          { blur: '6px', label: 'Scan 2/4 \u2022 Low-Freq AC (35%)' },
+          { blur: '2px', label: 'Scan 3/4 \u2022 Mid-Freq Edges (70%)' },
+          { blur: '0px', label: 'Scan 4/4 \u2022 Full Reconstruction (100%)' },
+        ];
+        progBadge.hidden = false;
+        passes.forEach((p, idx) => {
+          setTimeout(() => {
+            compareAfterImg.style.filter = `blur(${p.blur})`;
+            progBadge.textContent = p.label;
+            if (idx === passes.length - 1) {
+              setTimeout(() => { progBadge.hidden = true; setComparePosition(50); }, 1100);
+            }
+          }, idx * 550);
+        });
+      });
 
       function setMode(mode) {
         currentMode = mode;
@@ -734,6 +848,9 @@
             };
             compareBeforeImg.src = lastOriginalPreviewUrl;
             compareAfterImg.src = data.preview_url;
+            heatmapImg.src = data.heatmap_url || '';
+            diagToolbar.hidden = !data.heatmap_url;
+            setDiagMode('swipe');
             setComparePosition(50);
             dropzone.hidden = true;
             compareContainer.hidden = false;
@@ -787,6 +904,8 @@
             };
             compareBeforeImg.src = beforeUrl;
             compareAfterImg.src = data.preview_url;
+            diagToolbar.hidden = true;
+            setDiagMode('swipe');
             setComparePosition(50);
             dropzone.hidden = true;
             compareContainer.hidden = false;
