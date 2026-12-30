@@ -122,6 +122,40 @@ def _save_error_heatmap(img_a: Image.Image, img_b: Image.Image, out_path: Path) 
     heat_img.save(out_path, format="PNG")
 
 
+def _shannon_entropy(vals: np.ndarray) -> float:
+    counts = np.bincount(vals.ravel(), minlength=256).astype(np.float64)
+    probs = counts[counts > 0] / counts.sum()
+    return round(float(-np.sum(probs * np.log2(probs))), 3)
+
+
+def _compute_entropy_histograms(img: Image.Image) -> dict:
+    """Compute raw luminance histogram vs 1st-order DPCM residual histogram & Shannon entropies."""
+    gray = np.asarray(img.convert("L"), dtype=np.uint8)
+    flat = gray.ravel()
+    raw_ent = _shannon_entropy(flat)
+
+    # 1st-order DPCM signed residuals shifted to [0, 255] (128 = zero error)
+    diff = np.empty_like(flat, dtype=np.int16)
+    diff[0] = 0
+    diff[1:] = flat[1:].astype(np.int16) - flat[:-1].astype(np.int16)
+    mod_diff = (diff & 0xFF).astype(np.uint8)
+    res_ent = _shannon_entropy(mod_diff)
+
+    # 32-bin histograms for clean plotting
+    raw_bins, _ = np.histogram(flat, bins=32, range=(0, 256))
+    centered = np.clip(diff + 128, 0, 255)
+    res_bins, _ = np.histogram(centered, bins=32, range=(0, 256))
+
+    raw_max = max(int(raw_bins.max()), 1)
+    res_max = max(int(res_bins.max()), 1)
+    return {
+        "raw_entropy": raw_ent,
+        "residual_entropy": res_ent,
+        "raw_hist": [round(float(v) / raw_max, 4) for v in raw_bins],
+        "residual_hist": [round(float(v) / res_max, 4) for v in res_bins],
+    }
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index():
     index_file = STATIC_DIR / "index.html"
